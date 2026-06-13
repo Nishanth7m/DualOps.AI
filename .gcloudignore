@@ -1,0 +1,10 @@
+.gcloudignore
+.git
+.gitignore
+.venv
+__pycache__/
+*.db
+*.pyc
+*.pyo
+*.pyd
+.env

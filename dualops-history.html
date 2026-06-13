@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<script>
+if (!localStorage.getItem('dualops_token')) {
+  window.location.replace('dualops-login.html');
+} else {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.style.display = '';
+  });
+}
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DUALOPS.AI — Historical Simulation Logs</title>
+<meta name="description" content="Browse and analyze past AI battle logs, scan results, and network security profiles from the historical operation archive."/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Exo+2:wght@200;400;600;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --red:#ff1744;--blue:#00e5ff;--green:#00e676;--orange:#ff9100;--yellow:#ffe600;
+  --bg:#020609;--panel:#070d12;--card:#0a1520;--border:#0d2535;
+  --dim:#6a9ab8;--white:#f0f8ff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);font-family:'Exo 2',sans-serif;color:var(--white);min-height:100vh;overflow-x:hidden;}
+
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.scanline{position:fixed;top:-100%;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--blue) 40%,var(--red) 60%,transparent);animation:scan 6s linear infinite;z-index:1;pointer-events:none;opacity:.3;}
+@keyframes scan{to{top:110%;}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* NAVBAR */
+.navbar{position:sticky;top:0;z-index:100;background:rgba(2,6,9,0.95);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:56px;backdrop-filter:blur(10px);flex-wrap:nowrap;}
+.nav-logo{display:flex;align-items:baseline;flex-shrink:0;}
+.nl-red{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--red);animation:sirenR 1s ease-in-out infinite alternate;}
+.nl-div{font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--dim);margin:0 4px;}
+.nl-blue{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--blue);animation:sirenB 1s ease-in-out infinite alternate;}
+.nl-tld{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim);align-self:flex-end;margin-bottom:3px;}
+@keyframes sirenR{0%{color:var(--red);text-shadow:0 0 10px var(--red);}100%{color:#fff;}}
+@keyframes sirenB{0%{color:#fff;}100%{color:var(--blue);text-shadow:0 0 10px var(--blue);}}
+.nav-tabs{display:flex;gap:4px;flex-shrink:0;}
+.nav-tab{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;padding:8px 12px;border:none;background:transparent;color:var(--dim);cursor:pointer;transition:all .2s;text-transform:uppercase;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0;}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.nav-tab:hover{color:var(--white);}
+.nav-right{display:flex;align-items:center;flex-shrink:0;}
+.nav-status{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--green);display:flex;align-items:center;gap:5px;}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* MAIN */
+.main{position:relative;z-index:2;padding:28px;max-width:1400px;margin:0 auto;}
+
+.page-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.pt-h1{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:4px;color:var(--white);margin:0;font-weight:normal;}
+.pt-sub{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:4px;color:var(--dim);margin-top:4px;}
+
+/* OVERVIEW STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-box{background:var(--panel);border:1px solid var(--border);padding:18px;text-align:center;position:relative;overflow:hidden;animation:fadeIn .4s ease both;}
+.stat-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat-box.blue::before{background:var(--blue);}
+.stat-box.red::before{background:var(--red);}
+.stat-box.green::before{background:var(--green);}
+.stat-box.orange::before{background:var(--orange);}
+.sb-val{font-family:'Bebas Neue',sans-serif;font-size:36px;display:block;line-height:1;margin-bottom:6px;}
+.sb-val.b{color:var(--blue);text-shadow:0 0 15px rgba(0,229,255,.4);}
+.sb-val.r{color:var(--red);text-shadow:0 0 15px rgba(255,23,68,.4);}
+.sb-val.g{color:var(--green);text-shadow:0 0 15px rgba(0,230,118,.4);}
+.sb-val.o{color:var(--orange);text-shadow:0 0 15px rgba(255,145,0,.4);}
+.sb-lbl{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;}
+
+/* CONTROLS */
+.filter-bar{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--border);padding:14px 20px;}
+.fb-btn{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;padding:8px 14px;border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.fb-btn:hover{border-color:var(--blue);color:var(--blue);}
+.fb-btn.active{border-color:var(--blue);color:var(--blue);background:rgba(0,229,255,.08);}
+.fb-search{font-family:'Share Tech Mono',monospace;font-size:10px;padding:8px 14px;background:var(--bg);border:1px solid var(--border);color:var(--white);outline:none;width:240px;letter-spacing:1px;}
+.fb-search:focus{border-color:var(--blue);}
+.fb-reset{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;padding:8px 14px;border:1px solid var(--red);background:transparent;color:var(--red);cursor:pointer;transition:all .2s;text-transform:uppercase;margin-left:auto;}
+.fb-reset:hover{background:rgba(255,23,68,.1);}
+
+/* TABLE */
+.table-container{background:var(--panel);border:1px solid var(--border);overflow-x:auto;margin-bottom:30px;}
+.log-table{width:100%;border-collapse:collapse;}
+.log-table th{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:3px;color:var(--dim);padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);text-transform:uppercase;background:var(--card);}
+.log-table td{padding:12px 16px;border-bottom:1px solid rgba(13,37,53,.5);font-family:'Share Tech Mono',monospace;font-size:10px;transition:background .2s;}
+.log-table tr:hover td{background:rgba(0,229,255,.02);}
+
+.winner-pill{font-size:8px;letter-spacing:2px;padding:4px 10px;border:1px solid;display:inline-block;text-align:center;}
+.wp-red{color:var(--red);border-color:var(--red);background:rgba(255,23,68,.07);}
+.wp-blue{color:var(--blue);border-color:var(--blue);background:rgba(0,229,255,.07);}
+.wp-draw{color:var(--orange);border-color:var(--orange);background:rgba(255,145,0,.07);}
+
+.tb-btn{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:1px;padding:5px 10px;border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;transition:all .2s;text-transform:uppercase;margin-right:4px;}
+.tb-btn:hover{border-color:var(--blue);color:var(--blue);}
+.tb-btn.primary{border-color:var(--green);color:var(--green);}
+.tb-btn.primary:hover{background:rgba(0,230,118,.1);}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(2,6,9,.85);z-index:500;align-items:center;justify-content:center;}
+.modal-bg.show{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--border);padding:24px;width:760px;max-width:92vw;max-height:85vh;overflow-y:auto;position:relative;animation:fadeIn .3s ease both;display:flex;flex-direction:column;}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--red),var(--blue));}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;transition:color .2s;}
+.modal-close:hover{color:var(--red);}
+
+.modal-header{margin-bottom:16px;}
+.mh-title{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:3px;color:var(--white);}
+.mh-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);margin-top:2px;letter-spacing:2px;}
+
+.modal-summary{background:var(--card);border:1px solid var(--border);padding:14px;margin-bottom:16px;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:12px;align-items:center;}
+.ms-item{text-align:center;}
+.ms-val{font-family:'Bebas Neue',sans-serif;font-size:22px;display:block;line-height:1;}
+.ms-lbl{font-family:'Share Tech Mono',monospace;font-size:7px;letter-spacing:1px;color:var(--dim);}
+
+/* TIMELINE */
+.timeline{display:flex;flex-direction:column;gap:8px;}
+.tl-round{background:rgba(255,255,255,.01);border:1px solid var(--border);padding:12px 16px;}
+.tl-round-header{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--blue);letter-spacing:2px;margin-bottom:10px;border-bottom:1px solid rgba(13,37,53,.4);padding-bottom:6px;display:flex;justify-content:space-between;}
+.tl-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+
+.tl-side{padding:8px;background:rgba(0,0,0,.2);border-left:2px solid;}
+.tl-side.red{border-color:var(--red);}
+.tl-side.blue{border-color:var(--blue);}
+.tl-side-hdr{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;}
+.tl-side.red .tl-side-hdr{color:var(--red);}
+.tl-side.blue .tl-side-hdr{color:var(--blue);}
+.tl-badge{font-family:'Share Tech Mono',monospace;font-size:8px;padding:2px 6px;border:1px solid;}
+.tl-side.red .tl-badge.ok{color:var(--red);border-color:var(--red);}
+.tl-side.blue .tl-badge.ok{color:var(--green);border-color:var(--green);}
+.tl-badge.fail{color:#666;border-color:#333;}
+.tl-desc{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);line-height:1.4;margin-top:4px;}
+
+.tl-round-outcome{display:flex;justify-content:space-between;margin-top:10px;padding-top:6px;border-top:1px dashed rgba(13,37,53,.3);font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);}
+
+/* TOAST */
+.toast{position:fixed;top:70px;right:20px;max-width:320px;padding:12px 18px;background:var(--card);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;z-index:9999;border-left:3px solid var(--green);color:var(--green);transform:translateX(130%);transition:transform .35s cubic-bezier(.34,1.56,.64,1);}
+.toast.show{transform:translateX(0);}
+.toast.err{border-color:var(--red);color:var(--red);}
+.toast.warn{border-color:var(--orange);color:var(--orange);}
+
+@media(max-width:900px){
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .tl-grid{grid-template-columns:1fr;}
+  .modal-summary{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:1024px){
+  .nav-right{display:none !important;}
+}
+@media(max-width:768px){
+  .nav-tabs{display:flex;gap:2px;}
+  .nav-tab{font-size:9px;letter-spacing:1px;padding:6px 8px;}
+}
+@media(max-width:600px){
+  .stats-grid{grid-template-columns:1fr;}
+  .filter-bar{flex-direction:column;align-items:stretch;}
+  .fb-search{width:100%;}
+  .fb-reset{margin-left:0;text-align:center;}
+}
+</style>
+</head>
+<body style="display: none;">
+
+<canvas id="bg-canvas"></canvas>
+<div class="scanline"></div>
+<div class="toast" id="toast"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-logo">
+    <span class="nl-red">DUAL</span><span class="nl-div">//</span>
+    <span class="nl-blue">OPS</span><span class="nl-tld">.AI</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab" onclick="window.location.href='dualops-dashboard.html'">ARENA</button>
+    <button class="nav-tab active">HISTORY</button>
+    <button class="nav-tab" onclick="window.location.href='dualops-reports.html'">REPORTS</button>
+    <button class="nav-tab" onclick="window.location.href='dualops-admin.html#battles'" style="color:var(--yellow);">ADMIN</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-status"><div class="nav-dot"></div>ARCHIVE SYSTEM ONLINE</div>
+    <div class="nav-user">OPERATOR ▾</div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="page-title">
+    <div>
+      <h1 class="pt-h1">📜 SIMULATION HISTORY</h1>
+      <div class="pt-sub">// FORENSIC ARCHIVE · ROUND-BY-ROUND INTERACTIVE CYBER DISSECTIONS</div>
+    </div>
+  </div>
+
+  <!-- STATS GRID -->
+  <div class="stats-grid">
+    <div class="stat-box blue">
+      <span class="sb-val b" id="stat-total">0</span>
+      <span class="sb-lbl">Total Simulations</span>
+    </div>
+    <div class="stat-box red">
+      <span class="sb-val r" id="stat-red-ratio">0%</span>
+      <span class="sb-lbl">Red Success Ratio</span>
+    </div>
+    <div class="stat-box green">
+      <span class="sb-val g" id="stat-blue-ratio">0%</span>
+      <span class="sb-lbl">Blue Mitigation Ratio</span>
+    </div>
+    <div class="stat-box orange">
+      <span class="sb-val o" id="stat-avg-rounds">0.0</span>
+      <span class="sb-lbl">Avg Rounds / Battle</span>
+    </div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <input class="fb-search" id="search-input" type="text" placeholder="SEARCH BATTLE ID..." oninput="filterLogs()"/>
+    <button class="fb-btn active" onclick="filterOutcome(this, 'all')">ALL</button>
+    <button class="fb-btn" onclick="filterOutcome(this, 'red')">🔴 RED WINS</button>
+    <button class="fb-btn" onclick="filterOutcome(this, 'blue')">🔵 BLUE WINS</button>
+    <button class="fb-btn" onclick="filterOutcome(this, 'draw')">⚡ DRAWS</button>
+    <button class="fb-reset" onclick="resetLogHistory()">↺ CLEAR HISTORY</button>
+  </div>
+
+  <!-- TABLE CONTAINER -->
+  <div class="table-container">
+    <table class="log-table">
+      <thead>
+        <tr>
+          <th>BATTLE ID</th>
+          <th>DATE/TIME</th>
+          <th>ROUNDS</th>
+          <th>RED SCORE</th>
+          <th>BLUE SCORE</th>
+          <th>WINNER</th>
+          <th>THREAT LEVEL</th>
+          <th>ACTIONS</th>
+        </tr>
+      </thead>
+      <tbody id="log-body">
+        <!-- Rendered dynamically -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- FORENSICS MODAL -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-header">
+      <div class="mh-title" id="m-title">SIMULATION FORENSIC BREAKDOWN</div>
+      <div class="mh-sub" id="m-subtitle">FORENSIC TIMELINE DETECTED</div>
+    </div>
+    <div class="modal-summary">
+      <div class="ms-item">
+        <span class="ms-val" id="ms-winner" style="font-size:18px;">—</span>
+        <span class="ms-lbl">OUTCOME</span>
+      </div>
+      <div class="ms-item">
+        <span class="ms-val" id="ms-red" style="color:var(--red);">0</span>
+        <span class="ms-lbl">ATTACKER SCORE</span>
+      </div>
+      <div class="ms-item">
+        <span class="ms-val" id="ms-blue" style="color:var(--blue);">0</span>
+        <span class="ms-lbl">DEFENDER SCORE</span>
+      </div>
+      <div class="ms-item">
+        <span class="ms-val" id="ms-threat" style="color:var(--orange);">LOW</span>
+        <span class="ms-lbl">THREAT RATING</span>
+      </div>
+    </div>
+
+    <!-- TIMELINE SCROLL AREA -->
+    <div class="timeline" id="timeline-area">
+      <!-- Populate rounds -->
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CANVAS BACKGROUND ──
+const cv=document.getElementById('bg-canvas'),cx=cv.getContext('2d');
+function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;}
+resize();window.addEventListener('resize',resize);
+const chars='01HISTORIC⚔CYBERWAR#$@!%';
+let drops=[];
+function initD(){drops=Array(Math.floor(cv.width/18)).fill(0).map(()=>Math.random()*cv.height);}
+initD();window.addEventListener('resize',initD);
+function drawBg(){
+  cx.fillStyle='rgba(2,6,9,0.08)';cx.fillRect(0,0,cv.width,cv.height);
+  cx.font='11px Share Tech Mono';
+  drops.forEach((y,i)=>{
+    cx.fillStyle=i%4===0?'rgba(0,229,255,0.3)':'rgba(0,255,70,0.15)';
+    cx.fillText(chars[Math.floor(Math.random()*chars.length)],i*18,y);
+    if(y>cv.height&&Math.random()>.975)drops[i]=0;drops[i]+=15;
+  });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ── STATE ──
+let allHistory = [];
+let currentOutcomeFilter = 'all';
+
+// ── TOAST ──
+function showToast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=(type==='ok'?'✓ ':'⚠ ')+msg;
+  t.className='toast show'+(type==='err'?' err':type==='warn'?' warn':'');
+  setTimeout(()=>t.className='toast',3500);
+}
+
+// ── INITIALIZE HISTORY ──
+function loadHistory(){
+  const stored = localStorage.getItem('dualops_battle_history');
+  if(stored){
+    try {
+      allHistory = JSON.parse(stored);
+    } catch(e) {
+      allHistory = [];
+    }
+  }
+
+  // If no history, seed with high-fidelity cybersecurity simulations
+  if(!allHistory || allHistory.length === 0){
+    allHistory = generateDemoHistory();
+    localStorage.setItem('dualops_battle_history', JSON.stringify(allHistory));
+  }
+
+  calculateStats();
+  renderHistoryTable(allHistory);
+}
+
+function calculateStats(){
+  const total = allHistory.length;
+  document.getElementById('stat-total').textContent = total;
+
+  if(total === 0){
+    document.getElementById('stat-red-ratio').textContent = '0%';
+    document.getElementById('stat-blue-ratio').textContent = '0%';
+    document.getElementById('stat-avg-rounds').textContent = '0.0';
+    return;
+  }
+
+  let redWins = 0, blueWins = 0, totalRounds = 0;
+  allHistory.forEach(h => {
+    if(h.winner === 'red') redWins++;
+    if(h.winner === 'blue') blueWins++;
+    totalRounds += (h.rounds || 5);
+  });
+
+  const redRatio = Math.round((redWins / total) * 100);
+  const blueRatio = Math.round((blueWins / total) * 100);
+  const avgRounds = (totalRounds / total).toFixed(1);
+
+  document.getElementById('stat-red-ratio').textContent = redRatio + '%';
+  document.getElementById('stat-blue-ratio').textContent = blueRatio + '%';
+  document.getElementById('stat-avg-rounds').textContent = avgRounds;
+}
+
+function renderHistoryTable(data){
+  const tbody = document.getElementById('log-body');
+  if(data.length === 0){
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--dim);padding:24px;">NO SIMULATIONS FOUND IN FORENSIC DIRECTORY</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map((b, idx) => {
+    const wClass = b.winner==='red'?'wp-red':b.winner==='blue'?'wp-blue':'wp-draw';
+    const wText = b.winner==='red'?'🔴 RED WINS':b.winner==='blue'?'🔵 BLUE WINS':'⚡ DRAW';
+    const tColor = b.threat==='CRITICAL'?'var(--red)':b.threat==='HIGH'?'var(--orange)':b.threat==='MEDIUM'?'var(--yellow)':'var(--green)';
+
+    return `
+    <tr style="animation:fadeIn .3s ease ${idx*.03}s both;">
+      <td style="color:var(--blue);font-size:11px;font-weight:700;">${b.id.substring(0,20)}</td>
+      <td style="color:var(--dim);">${b.date}</td>
+      <td style="color:var(--white);font-weight:bold;">${b.rounds}</td>
+      <td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:16px;">${b.red_score}</td>
+      <td style="color:var(--blue);font-family:'Bebas Neue',sans-serif;font-size:16px;">${b.blue_score}</td>
+      <td><span class="winner-pill ${wClass}">${wText}</span></td>
+      <td style="color:${tColor};font-weight:bold;">${b.threat}</td>
+      <td>
+        <button class="tb-btn" onclick="viewSession('${b.id}')">👁 VIEW LOGS</button>
+        <button class="tb-btn primary" onclick="generateReportFor('${b.id}')">📄 REPORT</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── FILTERS ──
+function filterLogs(){
+  const query = document.getElementById('search-input').value.toLowerCase();
+  let filtered = allHistory;
+
+  if(query){
+    filtered = filtered.filter(h => h.id.toLowerCase().includes(query));
+  }
+
+  if(currentOutcomeFilter !== 'all'){
+    filtered = filtered.filter(h => h.winner === currentOutcomeFilter);
+  }
+
+  renderHistoryTable(filtered);
+}
+
+function filterOutcome(btn, outcome){
+  document.querySelectorAll('.filter-bar .fb-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentOutcomeFilter = outcome;
+  filterLogs();
+}
+
+function resetLogHistory(){
+  if(confirm("Are you sure you want to clear all simulation history logs?")){
+    localStorage.removeItem('dualops_battle_history');
+    allHistory = [];
+    calculateStats();
+    renderHistoryTable([]);
+    showToast('Simulation logs directory cleared.', 'warn');
+  }
+}
+
+// ── MODAL VIEWER ──
+function viewSession(id){
+  const battle = allHistory.find(h => h.id === id);
+  if(!battle) return;
+
+  document.getElementById('m-title').textContent = `SIMULATION FORENSICS: ${battle.id}`;
+  document.getElementById('m-subtitle').textContent = `CAPTURED AT: ${battle.date}`;
+
+  const wText = battle.winner === 'red' ? '🔴 RED TEAM BREACH' : battle.winner === 'blue' ? '🔵 BLUE MITIGATION' : '⚡ DRAW / EVEN EXCHANGE';
+  const wColor = battle.winner === 'red' ? 'var(--red)' : battle.winner === 'blue' ? 'var(--blue)' : 'var(--orange)';
+  
+  const wEl = document.getElementById('ms-winner');
+  wEl.textContent = wText;
+  wEl.style.color = wColor;
+
+  document.getElementById('ms-red').textContent = battle.red_score;
+  document.getElementById('ms-blue').textContent = battle.blue_score;
+  
+  const tEl = document.getElementById('ms-threat');
+  tEl.textContent = battle.threat;
+  const tc={LOW:'var(--green)',MEDIUM:'var(--orange)',HIGH:'var(--red)',CRITICAL:'var(--red)'};
+  tEl.style.color = tc[battle.threat] || 'var(--white)';
+
+  // Populate timeline
+  const rounds = battle.rounds_data || (battle.fullData ? battle.fullData.rounds : []) || [];
+  const area = document.getElementById('timeline-area');
+  
+  if(rounds.length === 0){
+    area.innerHTML = `<div style="text-align:center;color:var(--dim);font-family:'Share Tech Mono';padding:20px;">NO DETAILED ROUND LOGS SAVED</div>`;
+  } else {
+    area.innerHTML = rounds.map(r => {
+      const redBadge = r.red_success ? '<span class="tl-badge ok">SUCCESS</span>' : '<span class="tl-badge fail">BLOCKED</span>';
+      const blueBadge = r.blue_success ? '<span class="tl-badge ok">TRIGGERED</span>' : '<span class="tl-badge fail">FAILED</span>';
+      return `
+      <div class="tl-round">
+        <div class="tl-round-header">
+          <span>ROUND ${r.round_number}</span>
+          <span style="color:var(--dim);">${r.timestamp ? new Date(r.timestamp).toLocaleTimeString() : 'LIVE FEED'}</span>
+        </div>
+        <div class="tl-grid">
+          <!-- Attacker -->
+          <div class="tl-side red">
+            <div class="tl-side-hdr">
+              <span>RED: ${r.red_action}</span>
+              ${redBadge}
+            </div>
+            <p class="tl-desc">${r.red_description || '[No MITRE details captured]'}</p>
+            ${r.red_damage > 0 ? `<div style="color:var(--red);font-size:8px;margin-top:4px;">DAMAGE APPLIED: +${r.red_damage}</div>` : ''}
+          </div>
+
+          <!-- Defender -->
+          <div class="tl-side blue">
+            <div class="tl-side-hdr">
+              <span>BLUE: ${r.blue_action}</span>
+              ${blueBadge}
+            </div>
+            <p class="tl-desc">${r.blue_description || '[No Defense mitigation details captured]'}</p>
+            ${r.blue_defense > 0 ? `<div style="color:var(--green);font-size:8px;margin-top:4px;">MITIGATION RATING: +${r.blue_defense}</div>` : ''}
+          </div>
+        </div>
+        <div class="tl-round-outcome">
+          <span>NET ENGAGEMENT PAYLOAD: ${r.net_damage || (r.red_damage - r.blue_defense)}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('modal-bg').classList.add('show');
+}
+
+function closeModal(){
+  document.getElementById('modal-bg').classList.remove('show');
+}
+
+document.getElementById('modal-bg').addEventListener('click', e => {
+  if(e.target === e.currentTarget) closeModal();
+});
+
+// ── GENERATE REPORT ──
+function generateReportFor(id){
+  const battle = allHistory.find(h => h.id === id);
+  if(!battle) return;
+
+  // Format exactly what dualops-reports.html expects (or pass fullData if exists)
+  const reportPayload = battle.fullData || {
+    battle_id: battle.id,
+    winner: battle.winner,
+    summary: `${battle.winner.toUpperCase()} Team won this operation.`,
+    red_score: battle.red_score,
+    blue_score: battle.blue_score,
+    total_rounds: battle.rounds,
+    threat_level: battle.threat,
+    rounds: battle.rounds_data || []
+  };
+
+  sessionStorage.setItem('dualops_last_battle', JSON.stringify(reportPayload));
+  showToast('Pre-loading battle into report generator...');
+  setTimeout(() => {
+    window.location.href = 'dualops-reports.html#generate';
+  }, 500);
+}
+
+// ── HIGH-FIDELITY CYBERSECURITY SIMULATION HISTORY SEEDER ──
+function generateDemoHistory(){
+  const threatLevels = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+  const outcomes = ['red', 'blue', 'draw'];
+
+  const redTechniques = [
+    { name: 'SQL Injection', desc: '[MITRE T1190] Exploit Public-Facing Application - Injecting malicious SQL statements to compromise web auth db.' },
+    { name: 'Buffer Overflow', desc: '[MITRE T1203] Exploiting software vulnerability in stack variables to execute arbitrary control code.' },
+    { name: 'Port Scan (Nmap)', desc: '[MITRE T1046] Active Scanning - Identifying open network ports and OS service versions on subnet.' },
+    { name: 'Zero-Day Exploit', desc: '[MITRE T1203] Exploiting zero-day vulnerability in web service prior to developer patching.' },
+    { name: 'Privilege Escalation', desc: '[MITRE T1068] Exploitation for Privilege Escalation - Bypassing sudo validation via wildcards.' },
+    { name: 'Data Exfiltration', desc: '[MITRE T1048] Exfiltration Over Alternative Protocol - Transferring compressed sensitive assets via DNS tunneling.' },
+    { name: 'Phishing Email', desc: '[MITRE T1566.001] Spearphishing Attachment - Distributing macro-laden Word documents via localized emails.' },
+    { name: 'Credential Stuffing', desc: '[MITRE T1110.004] Brute Force - Attempting bulk login using leaked authentication credential pairs.' }
+  ];
+
+  const blueMitigations = [
+    { name: 'WAF Rule Applied', desc: 'Web Application Firewall identified SQL meta-characters and successfully blocked HTTP packets.' },
+    { name: 'IDS Alert Triggered', desc: 'Intrusion Detection System generated high-priority alerts on rapid port-knocking signatures.' },
+    { name: 'Network Segmented', desc: 'Active firewall rules immediately segmented infected subnet to prevent lateral movement.' },
+    { name: 'Node Quarantine', desc: 'Orchestrator script isolated target virtual machine, closing all inbound port endpoints.' },
+    { name: 'Vulnerability Patched', desc: 'Applied automated hotfix to target OS library to prevent stack memory exploitation.' },
+    { name: 'Firewall Rule Reset', desc: 'Blacklisted IP block ranges, dropping inbound TCP handshakes at perimeter edge.' },
+    { name: 'SIEM Correlation', desc: 'SIEM correlated logs and disabled compromised active directory administrator accounts.' },
+    { name: 'Behavioral Analysis', desc: 'EDR agent killed suspicious child shell processes spawned from standard webservers.' }
+  ];
+
+  // Return 5 pre-made battles
+  return [
+    {
+      id: "SIM-2026-0925A",
+      date: new Date(Date.now() - 4 * 3600000).toLocaleString(),
+      rounds: 5,
+      red_score: 110,
+      blue_score: 145,
+      winner: "blue",
+      threat: "HIGH",
+      rounds_data: [
+        { round_number: 1, red_action: redTechniques[2].name, red_success: true, red_damage: 20, red_description: redTechniques[2].desc, blue_action: blueMitigations[1].name, blue_success: true, blue_defense: 30, blue_description: blueMitigations[1].desc, net_damage: -10 },
+        { round_number: 2, red_action: redTechniques[0].name, red_success: true, red_damage: 40, red_description: redTechniques[0].desc, blue_action: blueMitigations[0].name, blue_success: true, blue_defense: 35, blue_description: blueMitigations[0].desc, net_damage: 5 },
+        { round_number: 3, red_action: redTechniques[1].name, red_success: false, red_damage: 0, red_description: redTechniques[1].desc, blue_action: blueMitigations[4].name, blue_success: true, blue_defense: 40, blue_description: blueMitigations[4].desc, net_damage: -40 },
+        { round_number: 4, red_action: redTechniques[4].name, red_success: true, red_damage: 30, red_description: redTechniques[4].desc, blue_action: blueMitigations[7].name, blue_success: false, blue_defense: 0, blue_description: blueMitigations[7].desc, net_damage: 30 },
+        { round_number: 5, red_action: redTechniques[5].name, red_success: true, red_damage: 20, red_description: redTechniques[5].desc, blue_action: blueMitigations[2].name, blue_success: true, blue_defense: 40, blue_description: blueMitigations[2].desc, net_damage: -20 }
+      ]
+    },
+    {
+      id: "SIM-2026-0814B",
+      date: new Date(Date.now() - 12 * 3600000).toLocaleString(),
+      rounds: 5,
+      red_score: 165,
+      blue_score: 80,
+      winner: "red",
+      threat: "CRITICAL",
+      rounds_data: [
+        { round_number: 1, red_action: redTechniques[6].name, red_success: true, red_damage: 35, red_description: redTechniques[6].desc, blue_action: blueMitigations[6].name, blue_success: false, blue_description: blueMitigations[6].desc, net_damage: 35 },
+        { round_number: 2, red_action: redTechniques[4].name, red_success: true, red_damage: 40, red_description: redTechniques[4].desc, blue_action: blueMitigations[7].name, blue_success: true, blue_defense: 20, blue_description: blueMitigations[7].desc, net_damage: 20 },
+        { round_number: 3, red_action: redTechniques[3].name, red_success: true, red_damage: 50, red_description: redTechniques[3].desc, blue_action: blueMitigations[4].name, blue_success: false, blue_defense: 0, blue_description: blueMitigations[4].desc, net_damage: 50 },
+        { round_number: 4, red_action: redTechniques[5].name, red_success: true, red_damage: 40, red_description: redTechniques[5].desc, blue_action: blueMitigations[2].name, blue_success: true, blue_defense: 30, blue_description: blueMitigations[2].desc, net_damage: 10 },
+        { round_number: 5, red_action: redTechniques[7].name, red_success: false, red_damage: 0, red_description: redTechniques[7].desc, blue_action: blueMitigations[5].name, blue_success: true, blue_defense: 30, blue_description: blueMitigations[5].desc, net_damage: -30 }
+      ]
+    },
+    {
+      id: "SIM-2026-0701C",
+      date: new Date(Date.now() - 24 * 3600000).toLocaleString(),
+      rounds: 5,
+      red_score: 95,
+      blue_score: 90,
+      winner: "draw",
+      threat: "MEDIUM",
+      rounds_data: [
+        { round_number: 1, red_action: redTechniques[2].name, red_success: true, red_damage: 15, red_description: redTechniques[2].desc, blue_action: blueMitigations[1].name, blue_success: true, blue_defense: 20, blue_description: blueMitigations[1].desc, net_damage: -5 },
+        { round_number: 2, red_action: redTechniques[0].name, red_success: true, red_damage: 35, red_description: redTechniques[0].desc, blue_action: blueMitigations[0].name, blue_success: true, blue_defense: 30, blue_description: blueMitigations[0].desc, net_damage: 5 },
+        { round_number: 3, red_action: redTechniques[6].name, red_success: false, red_damage: 0, red_description: redTechniques[6].desc, blue_action: blueMitigations[6].name, blue_success: true, blue_defense: 25, blue_description: blueMitigations[6].desc, net_damage: -25 },
+        { round_number: 4, red_action: redTechniques[4].name, red_success: true, red_damage: 45, red_description: redTechniques[4].desc, blue_action: blueMitigations[3].name, blue_success: false, blue_defense: 0, blue_description: blueMitigations[3].desc, net_damage: 45 },
+        { round_number: 5, red_action: redTechniques[5].name, red_success: false, red_damage: 0, red_description: redTechniques[5].desc, blue_action: blueMitigations[2].name, blue_success: true, blue_defense: 15, blue_description: blueMitigations[2].desc, net_damage: -15 }
+      ]
+    },
+    {
+      id: "SIM-2026-0610D",
+      date: new Date(Date.now() - 48 * 3600000).toLocaleString(),
+      rounds: 5,
+      red_score: 75,
+      blue_score: 130,
+      winner: "blue",
+      threat: "LOW",
+      rounds_data: [
+        { round_number: 1, red_action: redTechniques[2].name, red_success: true, red_damage: 10, red_description: redTechniques[2].desc, blue_action: blueMitigations[1].name, blue_success: true, blue_defense: 25, blue_description: blueMitigations[1].desc, net_damage: -15 },
+        { round_number: 2, red_action: redTechniques[7].name, red_success: false, red_damage: 0, red_description: redTechniques[7].desc, blue_action: blueMitigations[5].name, blue_success: true, blue_defense: 35, blue_description: blueMitigations[5].desc, net_damage: -35 },
+        { round_number: 3, red_action: redTechniques[0].name, red_success: true, red_damage: 35, red_description: redTechniques[0].desc, blue_action: blueMitigations[0].name, blue_success: true, blue_defense: 30, blue_description: blueMitigations[0].desc, net_damage: 5 },
+        { round_number: 4, red_action: redTechniques[1].name, red_success: true, red_damage: 30, red_description: redTechniques[1].desc, blue_action: blueMitigations[3].name, blue_success: true, blue_defense: 40, blue_description: blueMitigations[3].desc, net_damage: -10 },
+        { round_number: 5, red_action: redTechniques[4].name, red_success: false, red_damage: 0, red_description: redTechniques[4].desc, blue_action: blueMitigations[7].name, blue_success: false, blue_defense: 0, blue_description: blueMitigations[7].desc, net_damage: 0 }
+      ]
+    },
+    {
+      id: "SIM-2026-0504E",
+      date: new Date(Date.now() - 72 * 3600000).toLocaleString(),
+      rounds: 5,
+      red_score: 145,
+      blue_score: 105,
+      winner: "red",
+      threat: "MEDIUM",
+      rounds_data: [
+        { round_number: 1, red_action: redTechniques[2].name, red_success: true, red_damage: 20, red_description: redTechniques[2].desc, blue_action: blueMitigations[1].name, blue_success: true, blue_defense: 15, blue_description: blueMitigations[1].desc, net_damage: 5 },
+        { round_number: 2, red_action: redTechniques[6].name, red_success: true, red_damage: 30, red_description: redTechniques[6].desc, blue_action: blueMitigations[6].name, blue_success: true, blue_defense: 25, blue_description: blueMitigations[6].desc, net_damage: 5 },
+        { round_number: 3, red_action: redTechniques[0].name, red_success: true, red_damage: 45, red_description: redTechniques[0].desc, blue_action: blueMitigations[0].name, blue_success: true, blue_defense: 30, blue_description: blueMitigations[0].desc, net_damage: 15 },
+        { round_number: 4, red_action: redTechniques[4].name, red_success: true, red_damage: 50, red_description: redTechniques[4].desc, blue_action: blueMitigations[7].name, blue_success: false, blue_defense: 0, blue_description: blueMitigations[7].desc, net_damage: 50 },
+        { round_number: 5, red_action: redTechniques[5].name, red_success: false, red_damage: 0, red_description: redTechniques[5].desc, blue_action: blueMitigations[2].name, blue_success: true, blue_defense: 35, blue_description: blueMitigations[2].desc, net_damage: -35 }
+      ]
+    }
+  ];
+}
+
+// Load on boot
+window.onload = function() {
+  loadHistory();
+  initOperatorProfile();
+};
+
+// ── OPERATOR PROFILE DROPDOWN ──
+function initOperatorProfile() {
+  const navUser = document.querySelector('.nav-user');
+  if (!navUser) return;
+  if (document.getElementById('operator-dropdown-menu')) return;
+
+  let operator = null;
+  try {
+    operator = JSON.parse(localStorage.getItem('dualops_operator'));
+  } catch(e) {}
+
+  if (!operator) {
+    localStorage.removeItem('dualops_token');
+    localStorage.removeItem('dualops_operator');
+    window.location.replace('dualops-login.html');
+    return;
+  }
+
+  let roleText = 'Attacker';
+  let roleClass = 'red-role';
+  if (operator.team_role === 'blue') {
+    roleText = 'Defender';
+    roleClass = 'blue-role';
+  } else if (operator.team_role === 'admin' || operator.is_admin) {
+    roleText = 'Administrator';
+    roleClass = 'admin-role';
+  }
+
+  if (!document.getElementById('operator-profile-styles')) {
+    const styleEl = document.createElement('style');
+    styleEl.id = 'operator-profile-styles';
+    styleEl.textContent = `
+      .nav-user {
+        position: relative !important;
+      }
+      .operator-dropdown {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: 280px;
+        background: rgba(6, 10, 15, 0.98);
+        border: 1px solid var(--border);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255,255,255,0.05);
+        padding: 16px;
+        z-index: 9999;
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+        cursor: default;
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
+      .operator-dropdown.show {
+        display: flex;
+      }
+      .op-dropdown-header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 10px;
+      }
+      .op-dropdown-callsign {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 16px;
+        font-weight: bold;
+        color: var(--white);
+        letter-spacing: 1px;
+      }
+      .op-dropdown-role {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 10px;
+        margin-top: 4px;
+        text-transform: uppercase;
+      }
+      .op-dropdown-role.red-role {
+        color: var(--red);
+      }
+      .op-dropdown-role.blue-role {
+        color: var(--blue);
+      }
+      .op-dropdown-role.admin-role {
+        color: var(--yellow);
+      }
+      .op-dropdown-info {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--dim);
+        font-family: 'Share Tech Mono', monospace;
+      }
+      .op-dropdown-info-item {
+        display: flex;
+        justify-content: space-between;
+      }
+      .op-dropdown-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 4px 0;
+      }
+      .op-dropdown-stat-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 8px;
+        text-align: center;
+        border-radius: 2px;
+      }
+      .op-dropdown-stat-val {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 14px;
+        font-weight: bold;
+        color: var(--white);
+        display: block;
+      }
+      .op-dropdown-stat-lbl {
+        font-size: 9px;
+        color: var(--dim);
+        text-transform: uppercase;
+      }
+      .op-dropdown-btn {
+        width: 100%;
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 11px;
+        padding: 8px;
+        background: transparent;
+        border: 1px solid var(--red);
+        color: var(--red);
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+        font-weight: bold;
+        letter-spacing: 1px;
+      }
+      .op-dropdown-btn:hover {
+        background: rgba(255, 23, 68, 0.1);
+        box-shadow: 0 0 10px rgba(255, 23, 68, 0.2);
+      }
+      .nav-user {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 10px;
+        color: var(--dim);
+        padding: 6px 12px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: all .2s;
+      }
+      .nav-user:hover {
+        border-color: var(--blue) !important;
+        color: var(--blue) !important;
+      }
+    `;
+    document.head.appendChild(styleEl);
+  }
+
+  const dropdown = document.createElement('div');
+  dropdown.className = 'operator-dropdown';
+  dropdown.id = 'operator-dropdown-menu';
+  dropdown.innerHTML = `
+    <div class="op-dropdown-header">
+      <div class="op-dropdown-callsign">${operator.callsign}</div>
+      <div class="op-dropdown-role ${roleClass}">Role: ${roleText}</div>
+    </div>
+    <div class="op-dropdown-info">
+      <div class="op-dropdown-info-item">
+        <span>Email:</span>
+        <span style="color:var(--white);">${operator.email}</span>
+      </div>
+      <div class="op-dropdown-info-item">
+        <span>Status:</span>
+        <span style="color:var(--green);"><span class="nav-dot" style="display:inline-block;width:6px;height:6px;margin-right:4px;vertical-align:middle;animation:blink 1.5s infinite;"></span>ACTIVE</span>
+      </div>
+    </div>
+    <div class="op-dropdown-stats">
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.missions_run}</span>
+        <span class="op-dropdown-stat-lbl">Missions</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.win_rate}%</span>
+        <span class="op-dropdown-stat-lbl">Win Rate</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.total_attacks}</span>
+        <span class="op-dropdown-stat-lbl">Attacks</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.total_defenses}</span>
+        <span class="op-dropdown-stat-lbl">Defenses</span>
+      </div>
+    </div>
+    <button class="op-dropdown-btn" onclick="logoutOperator(event)">LOG OUT</button>
+  `;
+
+  navUser.appendChild(dropdown);
+
+  navUser.onclick = function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle('show');
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!dropdown.contains(e.target) && e.target !== navUser) {
+      dropdown.classList.remove('show');
+    }
+  });
+}
+
+function logoutOperator(e) {
+  if (e) e.stopPropagation();
+  localStorage.removeItem('dualops_token');
+  localStorage.removeItem('dualops_operator');
+  window.location.replace('dualops-login.html');
+}
+
+// In case onload fired already
+if (document.readyState === "complete" || document.readyState === "interactive") {
+  initOperatorProfile();
+}
+</script>
+</body>
+</html>

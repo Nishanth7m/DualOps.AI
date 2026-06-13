@@ -1,0 +1,640 @@
+{
+  "timestamp": "2026-03-09T09:47:12.297031",
+  "target": "127.0.0.1",
+  "red_report": {
+    "target": "127.0.0.1",
+    "timestamp": "2026-03-09T09:47:11.268732",
+    "open_ports": [
+      135,
+      445
+    ],
+    "services": {
+      "135": {
+        "name": "msrpc",
+        "product": "",
+        "version": "",
+        "state": "open"
+      },
+      "445": {
+        "name": "smb",
+        "product": "",
+        "version": "",
+        "state": "open"
+      }
+    },
+    "os": "",
+    "cves_found": 5,
+    "critical_cves": [],
+    "high_cves": [],
+    "risk_level": "LOW",
+    "recommendations": [
+      "HIGH: SMB port 445 open \u2014 patch EternalBlue, disable SMBv1"
+    ]
+  },
+  "blue_report": {
+    "timestamp": "2026-03-09T09:47:12.296357",
+    "os": "Windows",
+    "total_alerts": 90,
+    "critical_alerts": 75,
+    "high_alerts": 9,
+    "alerts": [
+      {
+        "type": "SUSPICIOUS_CONNECTION",
+        "severity": "HIGH",
+        "message": "Suspicious connection: 2404:6800:4003:c0f::bc:5228 \u2014 Unusual outbound to 2404:6800:4003:c0f::bc:5228",
+        "timestamp": "2026-03-09T09:47:11.272563"
+      },
+      {
+        "type": "SUSPICIOUS_CONNECTION",
+        "severity": "HIGH",
+        "message": "Suspicious connection: 2404:6800:4003:c0f::bc:5228 \u2014 Unusual outbound to 2404:6800:4003:c0f::bc:5228",
+        "timestamp": "2026-03-09T09:47:11.272802"
+      },
+      {
+        "type": "SUSPICIOUS_CONNECTION",
+        "severity": "HIGH",
+        "message": "Suspicious connection: 127.0.0.1:57518 \u2014 Unusual outbound to 127.0.0.1:57518",
+        "timestamp": "2026-03-09T09:47:11.273367"
+      },
+      {
+        "type": "SUSPICIOUS_CONNECTION",
+        "severity": "HIGH",
+        "message": "Suspicious connection: 127.0.0.1:57511 \u2014 Unusual outbound to 127.0.0.1:57511",
+        "timestamp": "2026-03-09T09:47:11.273687"
+      },
+      {
+        "type": "SUSPICIOUS_CONNECTION",
+        "severity": "HIGH",
+        "message": "Suspicious connection: 2404:6800:4003:c0f::bc:5228 \u2014 Unusual outbound to 2404:6800:4003:c0f::bc:5228",
+        "timestamp": "2026-03-09T09:47:11.273862"
+      },
+      {
+        "type": "SUSPICIOUS_CONNECTION",
+        "severity": "HIGH",
+        "message": "Suspicious connection: 127.0.0.1:57510 \u2014 Unusual outbound to 127.0.0.1:57510",
+        "timestamp": "2026-03-09T09:47:11.273916"
+      },
+      {
+        "type": "SUSPICIOUS_CONNECTION",
+        "severity": "HIGH",
+        "message": "Suspicious connection: 127.0.0.1:57519 \u2014 Unusual outbound to 127.0.0.1:57519",
+        "timestamp": "2026-03-09T09:47:11.274287"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:1972) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.354074"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: CodeSetup-stable-2.6.13.exe (PID:3740) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.451507"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: BlueStacksServices.exe (PID:3844) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.459083"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: PhoneExperienceHost.exe (PID:3928) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.464048"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:4116) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.486705"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: FileSyncHelper.exe (PID:4952) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.550083"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:5056) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.557980"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:5460) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.598040"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:5900) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.713916"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:6860) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.723312"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: powershell.exe (PID:6964) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.737027"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:7232) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.747018"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:7992) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.760000"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:8840) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.776411"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: powershell.exe (PID:8948) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.777204"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:9004) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.778087"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:10480) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.826319"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:11612) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.856117"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:12624) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.873418"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: FnHotkeyCapsLKNumLK.exe (PID:12740) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.874494"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: FnHotkeyUtility.exe (PID:13428) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.888968"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:13604) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.889514"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:13816) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.889967"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:14224) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.891060"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:14492) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.891691"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Widgets.exe (PID:14528) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.892096"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: StartMenuExperienceHost.exe (PID:15096) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.893447"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:15332) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.893960"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:15336) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.894316"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:16088) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.903065"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:16188) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.903916"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:16232) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.904234"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:16288) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.904537"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: NVIDIA Overlay.exe (PID:16864) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.905150"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:16884) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.905502"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:17120) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.905889"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:17328) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.906647"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:17512) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.906883"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: XboxPcTray.exe (PID:17584) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.907100"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: NVIDIA Overlay.exe (PID:18100) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.907756"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:19824) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.928319"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:20304) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.929208"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: powershell.exe (PID:21132) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.934455"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:21336) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.938873"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:21416) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.939203"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:21420) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.939523"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:21640) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.939912"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:21812) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.944828"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:22440) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.950281"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:22476) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.950686"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:22560) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.951197"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:22900) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.956029"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:23096) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.956619"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:23172) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.956917"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: CodeSetup-stable-2.6.13.tmp (PID:23308) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.957297"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:23728) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.957693"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:24068) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.958523"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: msedgewebview2.exe (PID:24288) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.959038"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:24336) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.959250"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:24388) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.959531"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:24620) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.959798"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:25128) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.960455"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:25248) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.960725"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: BlueStacksServices.exe (PID:25312) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.960963"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:25352) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.961168"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:25580) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.961388"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:25724) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.961902"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: powershell.exe (PID:25836) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.967193"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:25956) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.967566"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:25980) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.967885"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:26024) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.968195"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: node.exe (PID:26084) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.968504"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:26452) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.968946"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: Cursor.exe (PID:26488) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.969335"
+      },
+      {
+        "type": "SUSPICIOUS_PROCESS",
+        "severity": "CRITICAL",
+        "message": "Suspicious process: chrome.exe (PID:29544) \u2014 Known malicious tool: nc",
+        "timestamp": "2026-03-09T09:47:11.981761"
+      },
+      {
+        "type": "RISKY_PORT_EXPOSED",
+        "severity": "MEDIUM",
+        "message": "Risky port 139 exposed: NetBIOS \u2014 lateral movement risk",
+        "timestamp": "2026-03-09T09:47:12.294737"
+      },
+      {
+        "type": "RISKY_PORT_EXPOSED",
+        "severity": "MEDIUM",
+        "message": "Risky port 139 exposed: NetBIOS \u2014 lateral movement risk",
+        "timestamp": "2026-03-09T09:47:12.294999"
+      },
+      {
+        "type": "RISKY_PORT_EXPOSED",
+        "severity": "MEDIUM",
+        "message": "Risky port 139 exposed: NetBIOS \u2014 lateral movement risk",
+        "timestamp": "2026-03-09T09:47:12.295348"
+      },
+      {
+        "type": "RISKY_PORT_EXPOSED",
+        "severity": "HIGH",
+        "message": "Risky port 445 exposed: SMB \u2014 EternalBlue target",
+        "timestamp": "2026-03-09T09:47:12.295628"
+      },
+      {
+        "type": "RISKY_PORT_EXPOSED",
+        "severity": "MEDIUM",
+        "message": "Risky port 139 exposed: NetBIOS \u2014 lateral movement risk",
+        "timestamp": "2026-03-09T09:47:12.295804"
+      },
+      {
+        "type": "RISKY_PORT_EXPOSED",
+        "severity": "MEDIUM",
+        "message": "Risky port 135 exposed: RPC \u2014 WannaCry target",
+        "timestamp": "2026-03-09T09:47:12.295915"
+      },
+      {
+        "type": "RISKY_PORT_EXPOSED",
+        "severity": "MEDIUM",
+        "message": "Risky port 135 exposed: RPC \u2014 WannaCry target",
+        "timestamp": "2026-03-09T09:47:12.295963"
+      },
+      {
+        "type": "RISKY_PORT_EXPOSED",
+        "severity": "HIGH",
+        "message": "Risky port 445 exposed: SMB \u2014 EternalBlue target",
+        "timestamp": "2026-03-09T09:47:12.296306"
+      }
+    ],
+    "risk_level": "CRITICAL",
+    "status": "COMPROMISED"
+  },
+  "cves": {
+    "135/msrpc": [
+      {
+        "id": "CVE-2002-1873",
+        "score": 5.0,
+        "severity": "UNKNOWN",
+        "description": "Microsoft Exchange 2000, when used with Microsoft Remote Procedure Call (MSRPC), allows remote attackers to cause a denial of service (crash or memory consumption) via malformed MSRPC calls.",
+        "software": "msrpc"
+      },
+      {
+        "id": "CVE-2013-4688",
+        "score": 7.8,
+        "severity": "UNKNOWN",
+        "description": "flowd in Juniper Junos 10.4 before 10.4R11 on SRX devices, when the MSRPC Application Layer Gateway (ALG) is enabled, allows remote attackers to cause a denial of service (daemon crash) via crafted MS",
+        "software": "msrpc"
+      }
+    ],
+    "445/smb": [
+      {
+        "id": "CVE-1999-1387",
+        "score": 5.0,
+        "severity": "UNKNOWN",
+        "description": "Windows NT 4.0 SP2 allows remote attackers to cause a denial of service (crash), possibly via malformed inputs or packets, such as those generated by a Linux smbmount command that was compiled on the ",
+        "software": "smb"
+      },
+      {
+        "id": "CVE-1999-0225",
+        "score": 5.0,
+        "severity": "UNKNOWN",
+        "description": "Windows NT 4.0 allows remote attackers to cause a denial of service via a malformed SMB logon request in which the actual data size does not match the specified size.",
+        "software": "smb"
+      },
+      {
+        "id": "CVE-1999-0495",
+        "score": 10.0,
+        "severity": "UNKNOWN",
+        "description": "A remote attacker can gain access to a file system using ..  (dot dot) when accessing SMB shares.",
+        "software": "smb"
+      },
+      {
+        "id": "CVE-1999-0391",
+        "score": 7.5,
+        "severity": "UNKNOWN",
+        "description": "The cryptographic challenge of SMB authentication in Windows 95 and Windows 98 can be reused, allowing an attacker to replay the response and impersonate a user.",
+        "software": "smb"
+      },
+      {
+        "id": "CVE-1999-1237",
+        "score": 10.0,
+        "severity": "UNKNOWN",
+        "description": "Multiple buffer overflows in smbvalid/smbval SMB authentication library, as used in Apache::AuthenSmb and possibly other modules, allows remote attackers to execute arbitrary commands via (1) a long u",
+        "software": "smb"
+      }
+    ]
+  }
+}

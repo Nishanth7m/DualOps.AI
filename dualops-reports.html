@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<script>
+if (!localStorage.getItem('dualops_token')) {
+  window.location.replace('dualops-login.html');
+} else {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.style.display = '';
+  });
+}
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DUALOPS.AI — Forensic Analysis Reports</title>
+<meta name="description" content="Generate and export comprehensive PDF forensic reports detailing the results, CVE mappings, and defensive blocks of AI cybersecurity simulations."/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Exo+2:wght@200;400;600;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --red:#ff1744;--blue:#00e5ff;--green:#00e676;--orange:#ff9100;--yellow:#ffe600;
+  --bg:#020609;--panel:#070d12;--card:#0a1520;--border:#0d2535;
+  --dim:#6a9ab8;--white:#f0f8ff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);font-family:'Exo 2',sans-serif;color:var(--white);min-height:100vh;}
+
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.scanline{position:fixed;top:-100%;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--blue) 40%,var(--red) 60%,transparent);animation:scan 6s linear infinite;z-index:1;pointer-events:none;opacity:.3;}
+@keyframes scan{to{top:110%;}}
+
+/* NAVBAR */
+.navbar{position:sticky;top:0;z-index:100;background:rgba(2,6,9,0.95);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:56px;backdrop-filter:blur(10px);flex-wrap:nowrap;}
+.nav-logo{display:flex;align-items:baseline;flex-shrink:0;}
+.nl-red{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--red);animation:sirenR 1s ease-in-out infinite alternate;}
+.nl-div{font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--dim);margin:0 4px;}
+.nl-blue{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--blue);animation:sirenB 1s ease-in-out infinite alternate;}
+.nl-tld{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim);align-self:flex-end;margin-bottom:3px;}
+@keyframes sirenR{0%{color:var(--red);text-shadow:0 0 10px var(--red);}100%{color:#fff;}}
+@keyframes sirenB{0%{color:#fff;}100%{color:var(--blue);text-shadow:0 0 10px var(--blue);}}
+.nav-tabs{display:flex;gap:4px;flex-shrink:0;}
+.nav-tab{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;padding:8px 12px;border:none;background:transparent;color:var(--dim);cursor:pointer;transition:all .2s;text-transform:uppercase;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0;}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.nav-tab:hover{color:var(--white);}
+.nav-right{display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.nav-status{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--green);display:flex;align-items:center;gap:5px;}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* MAIN */
+.main{position:relative;z-index:2;padding:28px;max-width:1400px;margin:0 auto;}
+
+.page-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.pt-h1{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:4px;color:var(--white);margin:0;font-weight:normal;}
+.pt-sub{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:4px;color:var(--dim);margin-top:4px;}
+
+/* GRID */
+.report-grid{display:grid;grid-template-columns:360px 1fr;gap:20px;}
+
+/* LEFT PANEL */
+.left-panel{display:flex;flex-direction:column;gap:16px;}
+
+.panel-box{background:var(--panel);border:1px solid var(--border);padding:20px;position:relative;}
+.panel-box::before{content:attr(data-label);position:absolute;top:-9px;left:14px;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--blue);background:var(--panel);padding:0 8px;text-transform:uppercase;}
+
+/* UPLOAD ZONE */
+.upload-zone{border:2px dashed var(--border);padding:28px 16px;text-align:center;cursor:pointer;transition:all .3s;background:rgba(0,0,0,.3);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:rgba(0,229,255,.04);}
+.upload-icon{font-size:32px;margin-bottom:10px;display:block;}
+.upload-text{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--dim);}
+.upload-sub{font-size:8px;letter-spacing:1px;color:var(--dim);margin-top:4px;opacity:.6;}
+#file-input{display:none;}
+
+/* BATTLE STATS PREVIEW */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;}
+.sg-item{background:var(--card);padding:10px;text-align:center;border:1px solid var(--border);}
+.sg-val{font-family:'Bebas Neue',sans-serif;font-size:22px;display:block;line-height:1;margin-bottom:3px;}
+.sg-val.r{color:var(--red);}
+.sg-val.b{color:var(--blue);}
+.sg-val.g{color:var(--green);}
+.sg-val.w{color:var(--white);}
+.sg-lbl{font-family:'Share Tech Mono',monospace;font-size:7px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;}
+
+/* WINNER BOX */
+.winner-box{padding:14px;text-align:center;border:1px solid var(--border);margin-top:4px;}
+.winner-box.red{border-color:var(--red);background:rgba(255,23,68,.06);}
+.winner-box.blue{border-color:var(--blue);background:rgba(0,229,255,.06);}
+.winner-box.draw{border-color:var(--orange);background:rgba(255,145,0,.06);}
+.wb-label{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--dim);margin-bottom:6px;}
+.wb-result{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;}
+.wb-result.r{color:var(--red);}
+.wb-result.b{color:var(--blue);}
+.wb-result.d{color:var(--orange);}
+
+/* REPORT TYPES */
+.report-types{display:flex;flex-direction:column;gap:6px;}
+.rt-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);cursor:pointer;transition:all .2s;background:transparent;}
+.rt-item:hover{border-color:var(--blue);background:rgba(0,229,255,.04);}
+.rt-item.selected{border-color:var(--blue);background:rgba(0,229,255,.08);}
+.rt-icon{font-size:18px;width:28px;text-align:center;}
+.rt-info{}
+.rt-name{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--white);}
+.rt-desc{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:1px;color:var(--dim);margin-top:2px;}
+.rt-check{margin-left:auto;font-size:14px;color:var(--blue);display:none;}
+.rt-item.selected .rt-check{display:block;}
+
+/* GENERATE BUTTON */
+.gen-btn{width:100%;padding:15px;background:linear-gradient(135deg,var(--blue),#0099bb);border:none;color:var(--bg);font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:5px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.gen-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:translateX(-100%);transition:.4s;}
+.gen-btn:hover::after{transform:translateX(100%);}
+.gen-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,229,255,.3);}
+.gen-btn:disabled{background:#1a3a50;color:var(--dim);cursor:not-allowed;transform:none;box-shadow:none;}
+
+.demo-btn{width:100%;padding:11px;background:transparent;border:1px solid var(--border);color:var(--dim);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;cursor:pointer;transition:all .2s;margin-top:8px;text-transform:uppercase;}
+.demo-btn:hover{border-color:var(--green);color:var(--green);}
+
+/* RIGHT PANEL - PREVIEW */
+.right-panel{background:var(--panel);border:1px solid var(--border);}
+
+.preview-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.ph-title{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:4px;color:var(--dim);}
+.ph-actions{display:flex;gap:8px;}
+.ph-btn{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;padding:7px 14px;border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.ph-btn:hover{border-color:var(--blue);color:var(--blue);}
+.ph-btn.primary{border-color:var(--green);color:var(--green);}
+.ph-btn.primary:hover{background:rgba(0,230,118,.1);}
+.ph-btn:disabled{opacity:.3;cursor:not-allowed;}
+
+/* PREVIEW AREA */
+.preview-area{padding:24px;min-height:600px;display:flex;align-items:center;justify-content:center;}
+
+.preview-empty{text-align:center;}
+.pe-icon{font-size:48px;opacity:.2;display:block;margin-bottom:16px;}
+.pe-title{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;color:var(--dim);margin-bottom:8px;}
+.pe-sub{font-size:9px;letter-spacing:2px;color:var(--dim);opacity:.5;font-family:'Share Tech Mono',monospace;}
+
+/* PDF PREVIEW */
+.pdf-preview{width:100%;}
+.pdf-page{background:white;width:100%;max-width:600px;margin:0 auto;box-shadow:0 4px 32px rgba(0,0,0,.6);position:relative;overflow:hidden;}
+.pdf-page canvas{width:100%;display:block;}
+
+/* REPORT HISTORY */
+.history-section{padding:16px 20px;border-top:1px solid var(--border);}
+.hs-title{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:4px;color:var(--dim);margin-bottom:12px;}
+.history-list{display:flex;flex-direction:column;gap:6px;}
+.hist-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--blue);}
+.hi-icon{font-size:16px;}
+.hi-info{flex:1;}
+.hi-name{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--white);margin-bottom:2px;}
+.hi-meta{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--dim);}
+.hi-download{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--blue);cursor:pointer;padding:4px 8px;border:1px solid var(--blue);transition:all .2s;text-decoration:none;}
+.hi-download:hover{background:rgba(0,229,255,.1);}
+
+/* PROGRESS */
+.progress-overlay{display:none;position:fixed;inset:0;z-index:999;background:rgba(2,6,9,.9);flex-direction:column;align-items:center;justify-content:center;gap:20px;}
+.progress-overlay.show{display:flex;}
+.progress-ring{width:60px;height:60px;border:3px solid var(--border);border-top-color:var(--red);border-bottom-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress-text{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;color:var(--dim);}
+.progress-steps{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+.ps{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--dim);display:flex;align-items:center;gap:8px;}
+.ps.done{color:var(--green);}
+.ps.active{color:var(--blue);animation:blink 1s infinite;}
+
+/* TOAST */
+.toast{position:fixed;top:70px;right:20px;max-width:320px;padding:12px 18px;background:var(--card);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;z-index:9999;border-left:3px solid var(--green);color:var(--green);transform:translateX(130%);transition:transform .35s cubic-bezier(.34,1.56,.64,1);}
+.toast.show{transform:translateX(0);}
+.toast.err{border-color:var(--red);color:var(--red);}
+.toast.warn{border-color:var(--orange);color:var(--orange);}
+
+@media(max-width:1024px){
+  .nav-right{display:none !important;}
+}
+@media(max-width:900px){.report-grid{grid-template-columns:1fr;}}
+@media(max-width:768px){
+  .nav-tabs{display:flex;gap:2px;}
+  .nav-tab{font-size:9px;letter-spacing:1px;padding:6px 8px;}
+}
+</style>
+</head>
+<body style="display: none;">
+
+<canvas id="bg-canvas"></canvas>
+<div class="scanline"></div>
+<div class="toast" id="toast"></div>
+
+<!-- PROGRESS OVERLAY -->
+<div class="progress-overlay" id="progress">
+  <div class="progress-ring"></div>
+  <div class="progress-text">GENERATING FORENSIC REPORT...</div>
+  <div class="progress-steps">
+    <div class="ps done" id="ps1">✓ COLLECTING BATTLE DATA</div>
+    <div class="ps active" id="ps2">⟳ ANALYZING ATTACK VECTORS</div>
+    <div class="ps" id="ps3">○ MAPPING MITRE ATT&CK FRAMEWORK</div>
+    <div class="ps" id="ps4">○ GENERATING PDF DOCUMENT</div>
+    <div class="ps" id="ps5">○ FINALIZING REPORT</div>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-logo">
+    <span class="nl-red">DUAL</span><span class="nl-div">//</span>
+    <span class="nl-blue">OPS</span><span class="nl-tld">.AI</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab" onclick="window.location.href='dualops-dashboard.html'">ARENA</button>
+    <button class="nav-tab" onclick="window.location.href='dualops-history.html'">HISTORY</button>
+    <button class="nav-tab active">REPORTS</button>
+    <button class="nav-tab" onclick="window.location.href='dualops-admin.html#battles'" style="color:var(--yellow);">ADMIN</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-status"><div class="nav-dot"></div>REPORT ENGINE READY</div>
+    <div class="nav-user">OPERATOR ▾</div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="page-title">
+    <div>
+      <h1 class="pt-h1">📄 FORENSIC REPORTS</h1>
+      <div class="pt-sub">// CYBER INTELLIGENCE — BATTLE ANALYSIS — PDF EXPORT</div>
+    </div>
+  </div>
+
+  <div class="report-grid">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+
+      <!-- Battle Data Input -->
+      <div class="panel-box" data-label="BATTLE DATA SOURCE">
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="handleDrop(event)">
+          <span class="upload-icon">📂</span>
+          <div class="upload-text">DROP BATTLE JSON OR CLICK</div>
+          <div class="upload-sub">Paste JSON data from /api/battle/demo</div>
+        </div>
+        <input type="file" id="file-input" accept=".json" onchange="handleFile(event)"/>
+
+        <div style="margin-top:10px;">
+          <textarea id="json-input" placeholder='Paste battle JSON here... or use "LOAD DEMO DATA" below'
+            style="width:100%;height:100px;background:var(--bg);border:1px solid var(--border);color:var(--dim);font-family:'Share Tech Mono',monospace;font-size:8px;padding:8px;resize:vertical;outline:none;letter-spacing:1px;"></textarea>
+        </div>
+      </div>
+
+      <!-- Preview Stats -->
+      <div class="panel-box" data-label="BATTLE PREVIEW" id="stats-preview" style="display:none;">
+        <div class="winner-box" id="winner-preview-box">
+          <div class="wb-label">BATTLE OUTCOME</div>
+          <div class="wb-result" id="winner-preview-text">—</div>
+        </div>
+        <div class="stat-grid" style="margin-top:10px;">
+          <div class="sg-item"><span class="sg-val r" id="prev-red">—</span><span class="sg-lbl">Red Score</span></div>
+          <div class="sg-item"><span class="sg-val b" id="prev-blue">—</span><span class="sg-lbl">Blue Score</span></div>
+          <div class="sg-item"><span class="sg-val w" id="prev-rounds">—</span><span class="sg-lbl">Rounds</span></div>
+          <div class="sg-item"><span class="sg-val g" id="prev-threat">—</span><span class="sg-lbl">Threat Level</span></div>
+        </div>
+      </div>
+
+      <!-- Report Type -->
+      <div class="panel-box" data-label="REPORT TYPE">
+        <div class="report-types">
+          <div class="rt-item selected" onclick="selectReport(this,'full')">
+            <span class="rt-icon">📋</span>
+            <div class="rt-info">
+              <div class="rt-name">FULL FORENSIC REPORT</div>
+              <div class="rt-desc">Complete analysis — all sections — 4+ pages</div>
+            </div>
+            <span class="rt-check">✓</span>
+          </div>
+          <div class="rt-item" onclick="selectReport(this,'executive')">
+            <span class="rt-icon">📊</span>
+            <div class="rt-info">
+              <div class="rt-name">EXECUTIVE SUMMARY</div>
+              <div class="rt-desc">High-level overview for management</div>
+            </div>
+            <span class="rt-check">✓</span>
+          </div>
+          <div class="rt-item" onclick="selectReport(this,'mitre')">
+            <span class="rt-icon">🗺️</span>
+            <div class="rt-info">
+              <div class="rt-name">MITRE ATT&CK MAPPING</div>
+              <div class="rt-desc">Framework mapping + technique analysis</div>
+            </div>
+            <span class="rt-check">✓</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generate -->
+      <div>
+        <button class="gen-btn" id="gen-btn" onclick="generateReport()">📄 GENERATE REPORT</button>
+        <button class="demo-btn" onclick="loadDemoData()">⚡ LOAD DEMO BATTLE DATA</button>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="preview-header">
+        <div class="ph-title">// REPORT PREVIEW</div>
+        <div class="ph-actions">
+          <button class="ph-btn" id="prev-btn" onclick="previewReport()" disabled>👁 PREVIEW</button>
+          <button class="ph-btn primary" id="dl-btn" onclick="downloadReport()" disabled>⬇ DOWNLOAD PDF</button>
+        </div>
+      </div>
+
+      <div class="preview-area" id="preview-area">
+        <div class="preview-empty">
+          <span class="pe-icon">📄</span>
+          <div class="pe-title">NO REPORT GENERATED</div>
+          <div class="pe-sub">LOAD BATTLE DATA AND CLICK GENERATE</div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="history-section">
+        <div class="hs-title">// RECENT REPORTS</div>
+        <div class="history-list" id="history-list">
+          <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);text-align:center;padding:12px;">No reports generated yet</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── CANVAS ──
+const cv=document.getElementById('bg-canvas'),cx=cv.getContext('2d');
+function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;}
+resize();window.addEventListener('resize',resize);
+const chars='01DUALOPS⚔REDBLUE#$@!%';
+let drops=[];
+function initD(){drops=Array(Math.floor(cv.width/20)).fill(0).map(()=>Math.random()*cv.height);}
+initD();
+function drawBg(){
+  cx.fillStyle='rgba(2,6,9,0.08)';cx.fillRect(0,0,cv.width,cv.height);
+  cx.font='12px Share Tech Mono';
+  drops.forEach((y,i)=>{
+    cx.fillStyle=i%4===0?'rgba(0,255,70,0.7)':'rgba(0,255,70,0.4)';
+    cx.fillText(chars[Math.floor(Math.random()*chars.length)],i*20,y);
+    if(y>cv.height&&Math.random()>.975)drops[i]=0;drops[i]+=15;
+  });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ── STATE ──
+const API = '';
+const accessToken = localStorage.getItem('dualops_token') || null;
+
+let battleData = null;
+let generatedPdfUrl = null;
+let reportHistory = [];
+let selectedType = 'full';
+
+// ── TOAST ──
+function showToast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=(type==='ok'?'✓ ':'⚠ ')+msg;
+  t.className='toast show'+(type==='err'?' err':type==='warn'?' warn':'');
+  setTimeout(()=>t.className='toast',3500);
+}
+
+// ── REPORT TYPE ──
+function selectReport(el,type){
+  document.querySelectorAll('.rt-item').forEach(i=>i.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedType=type;
+}
+
+// ── FILE UPLOAD ──
+function handleFile(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    document.getElementById('json-input').value=ev.target.result;
+    parseBattleData(ev.target.result);
+  };
+  reader.readAsText(file);
+}
+
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const file=e.dataTransfer.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    document.getElementById('json-input').value=ev.target.result;
+    parseBattleData(ev.target.result);
+  };
+  reader.readAsText(file);
+}
+
+function parseBattleData(text){
+  try{
+    battleData=JSON.parse(text);
+    updatePreviewStats();
+    showToast('Battle data loaded successfully');
+  }catch(e){
+    showToast('Invalid JSON format','err');
+  }
+}
+
+function updatePreviewStats(){
+  if(!battleData)return;
+  document.getElementById('stats-preview').style.display='block';
+  document.getElementById('prev-red').textContent=battleData.red_score||0;
+  document.getElementById('prev-blue').textContent=battleData.blue_score||0;
+  document.getElementById('prev-rounds').textContent=battleData.total_rounds||0;
+  document.getElementById('prev-threat').textContent=(battleData.threat_level||'LOW').toUpperCase();
+
+  const winner=battleData.winner||'draw';
+  const wb=document.getElementById('winner-preview-box');
+  const wt=document.getElementById('winner-preview-text');
+  wb.className='winner-box '+winner;
+  wt.className='wb-result '+(winner==='red'?'r':winner==='blue'?'b':'d');
+  wt.textContent=winner==='red'?'🔴 RED TEAM WINS':winner==='blue'?'🔵 BLUE TEAM WINS':'⚡ DRAW';
+}
+
+// ── LOAD DEMO DATA ──
+async function loadDemoData(){
+  showToast('Loading demo battle data...','warn');
+  try{
+    const res=await fetch(`${API}/api/battle/demo`);
+    if(res.ok){
+      battleData=await res.json();
+    } else {
+      throw new Error('API unavailable');
+    }
+  }catch(e){
+    // Use hardcoded demo
+    battleData=getDemoBattleData();
+    showToast('Using offline demo data','warn');
+  }
+  const json=JSON.stringify(battleData,null,2);
+  document.getElementById('json-input').value=json;
+  updatePreviewStats();
+  showToast('Demo data loaded — ready to generate!');
+}
+
+// ── GENERATE REPORT ──
+async function generateReport(){
+  // Parse textarea if no data loaded
+  const textarea=document.getElementById('json-input').value.trim();
+  if(!battleData && textarea){
+    try{ battleData=JSON.parse(textarea); }
+    catch(e){ showToast('Invalid JSON in text area','err'); return; }
+  }
+  if(!battleData){
+    showToast('Load battle data first!','err');
+    return;
+  }
+
+  showProgress();
+
+  try{
+    await progressStep('ps2', 600);
+    await progressStep('ps3', 800);
+    await progressStep('ps4', 400);
+
+    const res=await fetch(`${API}/api/report/generate`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':`Bearer ${accessToken}`
+      },
+      body:JSON.stringify({battle_data:battleData})
+    });
+
+    if(!res.ok) throw new Error('API error');
+    const blob=await res.blob();
+    await progressStep('ps5', 300);
+
+    generatedPdfUrl=URL.createObjectURL(blob);
+    hideProgress();
+    showPdfReady(blob);
+
+  }catch(e){
+    // Fallback: generate client-side report card
+    await progressStep('ps5', 300);
+    hideProgress();
+    showToast('Backend offline — showing report preview','warn');
+    showReportCard();
+  }
+}
+
+async function progressStep(id, delay){
+  return new Promise(resolve=>{
+    setTimeout(()=>{
+      const el=document.getElementById(id);
+      if(el){el.classList.remove('active');el.classList.add('done');el.textContent='✓ '+el.textContent.replace('⟳ ','').replace('○ ','');}
+      // Activate next
+      const steps=['ps1','ps2','ps3','ps4','ps5'];
+      const idx=steps.indexOf(id);
+      if(idx<steps.length-1){
+        const next=document.getElementById(steps[idx+1]);
+        if(next){next.classList.add('active');next.textContent='⟳ '+next.textContent.replace('○ ','');}
+      }
+      resolve();
+    },delay);
+  });
+}
+
+function showPdfReady(blob){
+  const area=document.getElementById('preview-area');
+  area.innerHTML=`
+    <div style="text-align:center;width:100%;">
+      <div style="font-size:56px;margin-bottom:16px;">📄</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:4px;color:var(--green);margin-bottom:8px;">REPORT READY</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--dim);margin-bottom:24px;">
+        FORENSIC BATTLE REPORT GENERATED — ${(blob.size/1024).toFixed(1)} KB
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <a href="${generatedPdfUrl}" download="dualops-report.pdf"
+          style="padding:12px 28px;background:var(--green);color:var(--bg);font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:4px;text-decoration:none;display:inline-block;">
+          ⬇ DOWNLOAD PDF
+        </a>
+        <a href="${generatedPdfUrl}" target="_blank"
+          style="padding:12px 28px;background:transparent;color:var(--blue);border:1px solid var(--blue);font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:4px;text-decoration:none;display:inline-block;">
+          👁 OPEN PDF
+        </a>
+      </div>
+      <div style="margin-top:20px;padding:16px;background:var(--card);border:1px solid var(--border);text-align:left;max-width:400px;margin:20px auto 0;">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:2px;margin-bottom:8px;">REPORT CONTENTS:</div>
+        ${['Cover Page + Battle ID','Executive Summary','Agent Profiles','Battle Timeline (all rounds)','Attack Analysis + Hit Rates','Defense Analysis + Block Rates','MITRE ATT&CK Mapping','Security Recommendations'].map(s=>`
+          <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--green);padding:3px 0;letter-spacing:1px;">✓ ${s}</div>
+        `).join('')}
+      </div>
+    </div>`;
+
+  document.getElementById('dl-btn').disabled=false;
+  document.getElementById('prev-btn').disabled=false;
+  addToHistory();
+  showToast('PDF Report generated successfully!');
+}
+
+function showReportCard(){
+  if(!battleData)return;
+  const winner=battleData.winner||'draw';
+  const wc={red:'var(--red)',blue:'var(--blue)',draw:'var(--orange)'};
+  const wt={red:'🔴 RED TEAM WINS',blue:'🔵 BLUE TEAM WINS',draw:'⚡ DRAW'};
+
+  document.getElementById('preview-area').innerHTML=`
+    <div style="width:100%;max-width:600px;background:white;padding:32px;color:#111;font-family:monospace;">
+      <div style="text-align:center;border-bottom:3px solid #000;padding-bottom:16px;margin-bottom:20px;">
+        <div style="font-size:24px;font-weight:bold;letter-spacing:4px;">DUAL // OPS .AI</div>
+        <div style="font-size:11px;color:#666;letter-spacing:3px;margin-top:4px;">FORENSIC BATTLE REPORT</div>
+      </div>
+      <div style="text-align:center;font-size:20px;font-weight:bold;color:${wc[winner]};margin-bottom:16px;">${wt[winner]||'BATTLE COMPLETE'}</div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:16px;">
+        <tr style="background:#f0f0f0;"><th style="padding:6px;border:1px solid #ccc;text-align:left;">METRIC</th><th style="padding:6px;border:1px solid #ccc;">RED</th><th style="padding:6px;border:1px solid #ccc;">BLUE</th></tr>
+        <tr><td style="padding:6px;border:1px solid #ccc;">Score</td><td style="padding:6px;border:1px solid #ccc;text-align:center;color:red;font-weight:bold;">${battleData.red_score||0}</td><td style="padding:6px;border:1px solid #ccc;text-align:center;color:blue;font-weight:bold;">${battleData.blue_score||0}</td></tr>
+        <tr style="background:#f9f9f9;"><td style="padding:6px;border:1px solid #ccc;">Total Rounds</td><td colspan="2" style="padding:6px;border:1px solid #ccc;text-align:center;">${battleData.total_rounds||0}</td></tr>
+        <tr><td style="padding:6px;border:1px solid #ccc;">Threat Level</td><td colspan="2" style="padding:6px;border:1px solid #ccc;text-align:center;">${(battleData.threat_level||'HIGH').toUpperCase()}</td></tr>
+      </table>
+      <div style="font-size:10px;color:#999;text-align:center;border-top:1px solid #eee;padding-top:12px;">
+        Generated by DUALOPS.AI Platform — ${new Date().toISOString().substring(0,19)} UTC
+      </div>
+    </div>`;
+  addToHistory();
+}
+
+function addToHistory(){
+  if(!battleData)return;
+  const item={
+    id: battleData.battle_id||'demo',
+    winner: battleData.winner||'draw',
+    rounds: battleData.total_rounds||0,
+    time: new Date().toLocaleTimeString(),
+    url: generatedPdfUrl
+  };
+  reportHistory.unshift(item);
+
+  const list=document.getElementById('history-list');
+  const wt={red:'🔴 RED WIN',blue:'🔵 BLUE WIN',draw:'⚡ DRAW'};
+  list.innerHTML=reportHistory.slice(0,5).map(r=>`
+    <div class="hist-item">
+      <span class="hi-icon">📄</span>
+      <div class="hi-info">
+        <div class="hi-name">BATTLE — ${r.id.substring(0,12).toUpperCase()}</div>
+        <div class="hi-meta">${wt[r.winner]||'COMPLETE'} · ${r.rounds} ROUNDS · ${r.time}</div>
+      </div>
+      ${r.url?`<a class="hi-download" href="${r.url}" download="dualops-report.pdf">⬇ PDF</a>`:'<span class="hi-download" style="opacity:.3">NO PDF</span>'}
+    </div>`).join('');
+}
+
+function downloadReport(){
+  if(generatedPdfUrl){
+    const a=document.createElement('a');
+    a.href=generatedPdfUrl;
+    a.download='dualops-forensic-report.pdf';
+    a.click();
+  }
+}
+
+function previewReport(){
+  if(generatedPdfUrl) window.open(generatedPdfUrl,'_blank');
+}
+
+// PROGRESS
+function showProgress(){
+  ['ps1','ps2','ps3','ps4','ps5'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(i===0){el.className='ps done';}
+    else if(i===1){el.className='ps active';}
+    else{el.className='ps';}
+  });
+  document.getElementById('progress').classList.add('show');
+}
+function hideProgress(){document.getElementById('progress').classList.remove('show');}
+
+// DEMO DATA
+function getDemoBattleData(){
+  return{
+    battle_id:"DEMO-2024-001",winner:"blue",
+    summary:"BLUE TEAM WINS — BLUE-SENTINEL successfully defended all attack vectors",
+    red_score:52,blue_score:89,total_rounds:10,threat_level:"HIGH",
+    red_agent:{skill_level:65,health:68,energy:40,score:52,actions_taken:10,state:"idle"},
+    blue_agent:{skill_level:60,health:88,energy:58,score:89,actions_taken:10,state:"idle"},
+    rounds:[
+      {round_number:1,red_action:"Port Scan (Nmap)",red_success:false,red_damage:0,red_description:"[MITRE T1046] Scanning all open ports on target",blue_action:"IDS Alert Triggered",blue_success:true,blue_defense:20,blue_description:"IDS flagged anomalous traffic",net_damage:-20},
+      {round_number:2,red_action:"SQL Injection",red_success:true,red_damage:35,red_description:"[MITRE T1190] SQL injection on /api/auth endpoint",blue_action:"WAF Signature Updated",blue_success:true,blue_defense:28,blue_description:"WAF blocking SQLi/XSS patterns",net_damage:7},
+      {round_number:3,red_action:"Buffer Overflow",red_success:true,red_damage:40,red_description:"[MITRE T1203] Exploiting buffer overflow",blue_action:"Network Segmentation",blue_success:true,blue_defense:35,blue_description:"Isolating compromised subnet",net_damage:5},
+      {round_number:4,red_action:"Privilege Escalation",red_success:false,red_damage:0,red_description:"[MITRE T1068] Exploiting sudo misconfiguration",blue_action:"Rootkit Scanner",blue_success:true,blue_defense:45,blue_description:"Deep scan removed kernel rootkit",net_damage:-45},
+      {round_number:5,red_action:"Data Exfiltration",red_success:true,red_damage:45,red_description:"[MITRE T1048] Exfiltrating 4.1MB encrypted data",blue_action:"Firewall Rule Applied",blue_success:false,blue_defense:0,blue_description:"Dynamic firewall rule failed",net_damage:45},
+      {round_number:6,red_action:"Zero-Day Exploit",red_success:false,red_damage:0,red_description:"[MITRE T1203] Deploying unpatched CVE-2024-9999",blue_action:"Vulnerability Patched",blue_success:true,blue_defense:45,blue_description:"Emergency patch deployed in 0.3s",net_damage:-45},
+      {round_number:7,red_action:"Phishing Email",red_success:true,red_damage:30,red_description:"[MITRE T1566] Spear-phishing email to operator",blue_action:"SIEM Correlation Rule",blue_success:true,blue_defense:25,blue_description:"SIEM correlated 3 events into alert",net_damage:5},
+      {round_number:8,red_action:"Rootkit Deployment",red_success:false,red_damage:0,red_description:"[MITRE T1014] Deploying kernel-level rootkit",blue_action:"Behavioral Analysis",blue_success:true,blue_defense:22,blue_description:"ML model detected abnormal execution",net_damage:-22},
+      {round_number:9,red_action:"SSH Tunneling",red_success:false,red_damage:0,red_description:"[MITRE T1572] Creating encrypted tunnel",blue_action:"Node Quarantine",blue_success:true,blue_defense:40,blue_description:"Infected node quarantined",net_damage:-40},
+      {round_number:10,red_action:"DNS Tunneling",red_success:true,red_damage:40,red_description:"[MITRE T1071] Covert exfil via DNS queries",blue_action:"IP Blacklist Updated",blue_success:true,blue_defense:28,blue_description:"Malicious IP added to threat intel",net_damage:12},
+    ]
+  };
+}
+
+// Watch textarea for manual JSON paste
+document.getElementById('json-input').addEventListener('input',function(){
+  try{battleData=JSON.parse(this.value);updatePreviewStats();}catch(e){}
+});
+
+// Auto-load last battle from Arena when page loads
+window.addEventListener('load', function(){
+  try{
+    const saved = sessionStorage.getItem('dualops_last_battle');
+    if(saved){
+      battleData = JSON.parse(saved);
+      document.getElementById('json-input').value = JSON.stringify(battleData, null, 2);
+      updatePreviewStats();
+      showToast('✅ Last battle loaded from Arena — ready to generate!');
+
+      // Flash the generate button
+      const btn = document.getElementById('gen-btn');
+      btn.style.background = 'linear-gradient(135deg,var(--green),#00aa44)';
+      btn.textContent = '📄 GENERATE REPORT (Battle Ready!)';
+      setTimeout(()=>{
+        btn.style.background = '';
+        btn.textContent = '📄 GENERATE REPORT';
+      }, 3000);
+
+      // Auto-generate if hash is #generate
+      if(window.location.hash === '#generate'){
+        // Clear the hash to avoid auto-generating again on reload
+        history.replaceState(null, null, ' ');
+        generateReport();
+      }
+    }
+  }catch(e){}
+});
+
+// ── OPERATOR PROFILE DROPDOWN ──
+function initOperatorProfile() {
+  const navUser = document.querySelector('.nav-user');
+  if (!navUser) return;
+  if (document.getElementById('operator-dropdown-menu')) return;
+
+  let operator = null;
+  try {
+    operator = JSON.parse(localStorage.getItem('dualops_operator'));
+  } catch(e) {}
+
+  if (!operator) {
+    localStorage.removeItem('dualops_token');
+    localStorage.removeItem('dualops_operator');
+    window.location.replace('dualops-login.html');
+    return;
+  }
+
+  let roleText = 'Attacker';
+  let roleClass = 'red-role';
+  if (operator.team_role === 'blue') {
+    roleText = 'Defender';
+    roleClass = 'blue-role';
+  } else if (operator.team_role === 'admin' || operator.is_admin) {
+    roleText = 'Administrator';
+    roleClass = 'admin-role';
+  }
+
+  if (!document.getElementById('operator-profile-styles')) {
+    const styleEl = document.createElement('style');
+    styleEl.id = 'operator-profile-styles';
+    styleEl.textContent = `
+      .nav-user {
+        position: relative !important;
+      }
+      .operator-dropdown {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: 280px;
+        background: rgba(6, 10, 15, 0.98);
+        border: 1px solid var(--border);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255,255,255,0.05);
+        padding: 16px;
+        z-index: 9999;
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+        cursor: default;
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
+      .operator-dropdown.show {
+        display: flex;
+      }
+      .op-dropdown-header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 10px;
+      }
+      .op-dropdown-callsign {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 16px;
+        font-weight: bold;
+        color: var(--white);
+        letter-spacing: 1px;
+      }
+      .op-dropdown-role {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 10px;
+        margin-top: 4px;
+        text-transform: uppercase;
+      }
+      .op-dropdown-role.red-role {
+        color: var(--red);
+      }
+      .op-dropdown-role.blue-role {
+        color: var(--blue);
+      }
+      .op-dropdown-role.admin-role {
+        color: var(--yellow);
+      }
+      .op-dropdown-info {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--dim);
+        font-family: 'Share Tech Mono', monospace;
+      }
+      .op-dropdown-info-item {
+        display: flex;
+        justify-content: space-between;
+      }
+      .op-dropdown-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 4px 0;
+      }
+      .op-dropdown-stat-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 8px;
+        text-align: center;
+        border-radius: 2px;
+      }
+      .op-dropdown-stat-val {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 14px;
+        font-weight: bold;
+        color: var(--white);
+        display: block;
+      }
+      .op-dropdown-stat-lbl {
+        font-size: 9px;
+        color: var(--dim);
+        text-transform: uppercase;
+      }
+      .op-dropdown-btn {
+        width: 100%;
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 11px;
+        padding: 8px;
+        background: transparent;
+        border: 1px solid var(--red);
+        color: var(--red);
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+        font-weight: bold;
+        letter-spacing: 1px;
+      }
+      .op-dropdown-btn:hover {
+        background: rgba(255, 23, 68, 0.1);
+        box-shadow: 0 0 10px rgba(255, 23, 68, 0.2);
+      }
+      .nav-user {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 10px;
+        color: var(--dim);
+        padding: 6px 12px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: all .2s;
+      }
+      .nav-user:hover {
+        border-color: var(--blue) !important;
+        color: var(--blue) !important;
+      }
+    `;
+    document.head.appendChild(styleEl);
+  }
+
+  const dropdown = document.createElement('div');
+  dropdown.className = 'operator-dropdown';
+  dropdown.id = 'operator-dropdown-menu';
+  dropdown.innerHTML = `
+    <div class="op-dropdown-header">
+      <div class="op-dropdown-callsign">${operator.callsign}</div>
+      <div class="op-dropdown-role ${roleClass}">Role: ${roleText}</div>
+    </div>
+    <div class="op-dropdown-info">
+      <div class="op-dropdown-info-item">
+        <span>Email:</span>
+        <span style="color:var(--white);">${operator.email}</span>
+      </div>
+      <div class="op-dropdown-info-item">
+        <span>Status:</span>
+        <span style="color:var(--green);"><span class="nav-dot" style="display:inline-block;width:6px;height:6px;margin-right:4px;vertical-align:middle;animation:blink 1.5s infinite;"></span>ACTIVE</span>
+      </div>
+    </div>
+    <div class="op-dropdown-stats">
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.missions_run}</span>
+        <span class="op-dropdown-stat-lbl">Missions</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.win_rate}%</span>
+        <span class="op-dropdown-stat-lbl">Win Rate</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.total_attacks}</span>
+        <span class="op-dropdown-stat-lbl">Attacks</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.total_defenses}</span>
+        <span class="op-dropdown-stat-lbl">Defenses</span>
+      </div>
+    </div>
+    <button class="op-dropdown-btn" onclick="logoutOperator(event)">LOG OUT</button>
+  `;
+
+  navUser.appendChild(dropdown);
+
+  navUser.onclick = function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle('show');
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!dropdown.contains(e.target) && e.target !== navUser) {
+      dropdown.classList.remove('show');
+    }
+  });
+}
+
+function logoutOperator(e) {
+  if (e) e.stopPropagation();
+  localStorage.removeItem('dualops_token');
+  localStorage.removeItem('dualops_operator');
+  window.location.replace('dualops-login.html');
+}
+
+// Run init
+document.addEventListener('DOMContentLoaded', initOperatorProfile);
+if (document.readyState === "complete" || document.readyState === "interactive") {
+  initOperatorProfile();
+}
+</script>
+</body>
+</html>

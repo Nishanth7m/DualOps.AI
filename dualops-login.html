@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<script>
+// Check for OAuth tokens in URL parameters
+const urlParams = new URLSearchParams(window.location.search);
+const token = urlParams.get('token');
+const refreshToken = urlParams.get('refresh_token');
+
+if (token && refreshToken) {
+  localStorage.setItem('dualops_token', token);
+  
+  // Verify token and fetch profile
+  fetch('/api/auth/me', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  })
+  .then(res => {
+    if (res.ok) return res.json();
+    throw new Error('Verification failed');
+  })
+  .then(operator => {
+    localStorage.setItem('dualops_operator', JSON.stringify(operator));
+    window.history.replaceState({}, document.title, window.location.pathname);
+    window.location.replace('dualops-dashboard.html');
+  })
+  .catch(err => {
+    localStorage.removeItem('dualops_token');
+    alert('OAuth login failed: ' + err.message);
+    window.location.replace('dualops-login.html');
+  });
+} else if (localStorage.getItem('dualops_token')) {
+  window.location.replace('dualops-dashboard.html');
+} else {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.style.display = '';
+  });
+}
+window.addEventListener('pageshow', (event) => {
+  if (localStorage.getItem('dualops_token')) {
+    window.location.replace('dualops-dashboard.html');
+  }
+});
+</script>
+<title>DUALOPS.AI — Secure Operator Login</title>
+<meta name="description" content="Securely log in to the DUALOPS.AI platform. Authenticate with Google, GitHub, or operator credentials to access the AI-driven simulation arena."/>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;400;600;800;900&family=Share+Tech+Mono&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+
+<style>
+:root {
+  --red:    #ff1744;
+  --blue:   #00e5ff;
+  --green:  #00e676;
+  --orange: #ff9100;
+  --bg:     #030608;
+  --panel:  #070d12;
+  --card:   #0a1520;
+  --border: #0d2535;
+  --text:   #c8dff0;
+  --dim:    #6a9ab8;
+  --white:  #f0f8ff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);font-family:'Exo 2',sans-serif;color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+#canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.85;}
+.scanline{position:fixed;top:-100%;left:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,var(--blue) 40%,var(--red) 60%,transparent);animation:scan 8s linear infinite;z-index:1;pointer-events:none;opacity:.35;}
+@keyframes scan{to{top:110%;}}
+
+/* SHELL */
+.shell{position:relative;z-index:2;min-height:100vh;display:grid;grid-template-columns:1fr 480px;}
+
+/* ── LEFT ── */
+.left{display:flex;flex-direction:column;padding:32px 44px;gap:18px;position:relative;overflow:hidden;}
+.left::after{content:'';position:absolute;right:0;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,var(--red) 30%,var(--blue) 70%,transparent);}
+
+.logo-wrap{display:flex;align-items:baseline;margin:0;font-weight:normal;}
+.logo-red{font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,5.5vw,62px);color:var(--red);line-height:1;
+  animation:sirenRed 1s ease-in-out infinite alternate;
+}
+.logo-div{font-family:'Share Tech Mono',monospace;font-size:clamp(14px,2vw,20px);color:#ffffff;margin:0 5px;align-self:center;opacity:0.8;}
+.logo-blue{font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,5.5vw,62px);color:var(--blue);line-height:1;
+  animation:sirenBlue 1s ease-in-out infinite alternate;
+}
+.logo-tld{font-family:'Share Tech Mono',monospace;font-size:clamp(11px,1.4vw,17px);color:#aaaaaa;align-self:flex-end;margin-bottom:5px;margin-left:2px;}
+
+@keyframes sirenRed {
+  0%   { color:#ff1744; text-shadow:0 0 10px #ff1744, 0 0 30px #ff1744, 0 0 60px #ff0000, 0 0 100px #ff0000; }
+  50%  { color:#ff6680; text-shadow:0 0 5px #ff1744, 0 0 15px #ff1744; }
+  100% { color:#ffffff; text-shadow:0 0 10px #ffffff, 0 0 30px #ff1744, 0 0 60px #ff0000; }
+}
+@keyframes sirenBlue {
+  0%   { color:#ffffff; text-shadow:0 0 10px #ffffff, 0 0 30px #00e5ff, 0 0 60px #00aaff; }
+  50%  { color:#66eeff; text-shadow:0 0 5px #00e5ff, 0 0 15px #00e5ff; }
+  100% { color:#00e5ff; text-shadow:0 0 10px #00e5ff, 0 0 30px #00e5ff, 0 0 60px #0077ff, 0 0 100px #0077ff; }
+}
+.logo-sub{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:5px;color:#7ab8d4;text-transform:uppercase;}
+
+.hero-tag{font-size:10px;font-weight:400;letter-spacing:7px;color:#7ab8d4;text-transform:uppercase;}
+.hero-main{font-size:clamp(20px,3.2vw,32px);font-weight:800;color:var(--white);line-height:1.25;}
+.hero-main .r{color:var(--red);}
+.hero-main .b{color:var(--blue);}
+.hero-desc{font-size:clamp(10px,1.1vw,12px);font-weight:400;color:#8cbdd6;line-height:1.85;border-left:2px solid #1a3d55;padding-left:14px;max-width:430px;}
+
+.meter-label{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:#7ab8d4;display:flex;justify-content:space-between;margin-bottom:7px;}
+.meter-label .r{color:var(--red);}
+.meter-label .b{color:var(--blue);}
+.meter-track{height:5px;background:var(--border);position:relative;overflow:hidden;}
+.meter-red{position:absolute;left:0;top:0;bottom:0;background:var(--red);box-shadow:0 0 8px var(--red);animation:mR 3s ease-in-out infinite alternate;}
+.meter-blue{position:absolute;right:0;top:0;bottom:0;background:var(--blue);box-shadow:0 0 8px var(--blue);animation:mB 3s ease-in-out infinite alternate;}
+@keyframes mR{from{width:42%}to{width:55%}}
+@keyframes mB{from{width:58%}to{width:45%}}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#1a3a50;}
+.stat{background:#0a1a28;padding:14px 8px;text-align:center;border-top:1px solid #1a3a50;border-bottom:1px solid #1a3a50;}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:clamp(24px,2.8vw,32px);display:block;line-height:1;margin-bottom:5px;}
+.stat-val.r{color:var(--red);}
+.stat-val.b{color:var(--blue);}
+.stat-val.g{color:var(--green);}
+.stat-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:#7ab8d4;text-transform:uppercase;}
+
+.feed-hdr{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:4px;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:8px;}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.feed{display:flex;flex-direction:column;gap:3px;}
+.feed-row{display:grid;grid-template-columns:56px 78px 1fr;gap:6px;font-family:'Share Tech Mono',monospace;font-size:10px;padding:6px 10px;background:rgba(10,21,32,.8);border-left:2px solid transparent;animation:fin .3s ease both;}
+@keyframes fin{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.feed-row.rr{border-color:var(--red);}
+.feed-row.br{border-color:var(--blue);}
+.ft{color:var(--blue);}
+.ftype{font-weight:600;}
+.ftype.r{color:var(--red);}
+.ftype.b{color:var(--blue);}
+.ftype.g{color:var(--green);}
+.ftype.o{color:var(--orange);}
+.fmsg{color:#5a8aa8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ── RIGHT ── */
+.right{background:var(--panel);display:flex;flex-direction:column;justify-content:center;padding:36px 38px 56px 38px;position:relative;overflow:hidden;}
+.right::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:radial-gradient(circle,rgba(0,229,255,.06) 0%,transparent 70%);pointer-events:none;}
+.right::after{content:'';position:absolute;bottom:-60px;left:-60px;width:220px;height:220px;background:radial-gradient(circle,rgba(255,23,68,.06) 0%,transparent 70%);pointer-events:none;}
+
+.c{position:absolute;width:16px;height:16px;}
+.c.tl{top:12px;left:12px;border-top:1px solid var(--blue);border-left:1px solid var(--blue);}
+.c.tr{top:12px;right:12px;border-top:1px solid var(--red);border-right:1px solid var(--red);}
+.c.bl{bottom:12px;left:12px;border-bottom:1px solid var(--blue);border-left:1px solid var(--blue);}
+.c.br{bottom:12px;right:12px;border-bottom:1px solid var(--red);border-right:1px solid var(--red);}
+
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);margin-bottom:26px;position:relative;z-index:1;}
+.tab{padding:12px;text-align:center;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;cursor:pointer;border:none;background:transparent;color:var(--dim);transition:all .25s;text-transform:uppercase;-webkit-tap-highlight-color:transparent;}
+.tab.ab{background:var(--blue);color:var(--bg);font-weight:700;}
+.tab.ar{background:var(--red);color:#fff;font-weight:700;}
+
+.sec{display:none;}
+.sec.on{display:block;}
+
+.form-head{margin-bottom:20px;position:relative;z-index:1;}
+.form-title{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:3px;color:var(--white);margin-bottom:3px;}
+.form-sub{font-size:11px;font-weight:200;color:var(--dim);letter-spacing:1px;}
+
+.field{margin-bottom:14px;position:relative;z-index:1;}
+.field label{display:flex;justify-content:space-between;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-bottom:6px;}
+.field label a{color:var(--blue);cursor:pointer;text-decoration:none;}
+.field input{width:100%;background:rgba(3,6,8,.9);border:1px solid var(--border);border-bottom:1px solid var(--dim);color:var(--white);font-family:'Share Tech Mono',monospace;font-size:13px;padding:10px 14px;outline:none;transition:all .25s;-webkit-appearance:none;border-radius:0;}
+.field input:focus{border-color:var(--blue);box-shadow:0 2px 0 var(--blue);background:rgba(0,229,255,.03);}
+.field input::placeholder{color:var(--dim);font-size:11px;}
+
+.str-wrap{display:flex;gap:4px;margin-top:6px;}
+.str-seg{flex:1;height:3px;background:var(--border);transition:background .3s;}
+
+.role-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-bottom:8px;position:relative;z-index:1;}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;position:relative;z-index:1;}
+.role-card{border:1px solid var(--border);background:transparent;padding:12px 8px;cursor:pointer;text-align:center;transition:all .2s;-webkit-tap-highlight-color:transparent;}
+.role-card:hover{border-color:var(--dim);}
+.role-card.pr{border-color:var(--red);background:rgba(255,23,68,.07);box-shadow:0 0 16px rgba(255,23,68,.15);}
+.role-card.pb{border-color:var(--blue);background:rgba(0,229,255,.07);box-shadow:0 0 16px rgba(0,229,255,.15);}
+.role-icon{font-size:20px;margin-bottom:5px;display:block;}
+.role-name{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:2px;display:block;margin-bottom:2px;}
+.role-name.r{color:var(--red);}
+.role-name.b{color:var(--blue);}
+.role-desc{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:1px;color:var(--dim);}
+
+.btn{width:100%;padding:14px;border:none;cursor:pointer;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:5px;position:relative;overflow:hidden;transition:all .3s;z-index:1;-webkit-tap-highlight-color:transparent;}
+.btn-blue{background:var(--blue);color:var(--bg);}
+.btn-red{background:var(--red);color:#fff;}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);transform:translateX(-100%) skewX(-15deg);transition:transform .5s;}
+.btn:hover::after{transform:translateX(200%) skewX(-15deg);}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+
+.or{display:flex;align-items:center;gap:12px;margin:14px 0;position:relative;z-index:1;}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--border);}
+.or span{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--dim);}
+
+.oauth{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative;z-index:1;}
+.oauth-btn{padding:10px 8px;border:1px solid var(--border);background:transparent;color:var(--dim);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent;}
+.oauth-btn:hover{border-color:var(--blue);color:var(--blue);}
+
+.form-footer{text-align:center;margin-top:16px;font-size:12px;color:var(--dim);position:relative;z-index:1;}
+.form-footer a{color:var(--blue);cursor:pointer;text-decoration:none;font-weight:600;}
+
+.statusbar{position:absolute;bottom:14px;left:38px;right:38px;display:flex;justify-content:space-between;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--dim);z-index:2;}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--green);margin-right:5px;animation:blink 2s infinite;}
+
+/* TOAST */
+.toast{position:fixed;top:16px;right:16px;left:auto;max-width:320px;padding:12px 18px;background:var(--card);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;z-index:9999;transform:translateX(130%);transition:transform .35s cubic-bezier(.34,1.56,.64,1);border-left:3px solid var(--green);color:var(--green);}
+.toast.show{transform:translateX(0);}
+.toast.err{border-color:var(--red);color:var(--red);}
+
+/* ════════ MOBILE HEADER ════════ */
+.mob-header{display:none;background:rgba(4,11,18,0.80);padding:14px 20px;border-bottom:2px solid #1e4060;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.mob-logo{font-family:'Bebas Neue',sans-serif;font-size:28px;display:flex;align-items:baseline;gap:2px;}
+.mob-logo .r{color:var(--red);animation:sirenRed 1s ease-in-out infinite alternate;}
+.mob-logo .d{color:#ffffff;font-size:14px;margin:0 3px;font-family:'Share Tech Mono',monospace;opacity:0.8;}
+.mob-logo .b{color:var(--blue);animation:sirenBlue 1s ease-in-out infinite alternate;}
+.mob-logo .t{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--dim);align-self:flex-end;margin-bottom:3px;}
+.mob-badge{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--red);border:1px solid var(--red);padding:3px 8px;animation:blink 2s infinite;}
+
+/* MOBILE STATS */
+.mob-stats{display:none;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(30,64,96,0.6);position:relative;z-index:5;}
+.mob-stat{background:rgba(4,11,18,0.75);padding:16px 8px;text-align:center;border-top:2px solid #1e4060;border-bottom:2px solid #1e4060;}
+.mob-val{font-family:'Bebas Neue',sans-serif;font-size:28px;display:block;line-height:1;margin-bottom:5px;letter-spacing:1px;}
+.mob-val.r{color:#ff3355;text-shadow:0 0 8px #ff1744,0 0 20px #ff1744,0 0 40px #ff000099;}
+.mob-val.b{color:#00eeff;text-shadow:0 0 8px #00e5ff,0 0 20px #00e5ff,0 0 40px #00aaffaa;}
+.mob-val.g{color:#00ff77;text-shadow:0 0 8px #00e676,0 0 20px #00e676,0 0 40px #00ff4499;}
+.mob-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:#aaddee;text-transform:uppercase;font-weight:700;}
+
+/* ════════ RESPONSIVE ════════ */
+
+/* Tablet */
+@media(max-width:1024px){
+  .shell{grid-template-columns:1fr 420px;}
+}
+
+/* Mobile */
+@media(max-width:768px){
+  .shell{grid-template-columns:1fr;}
+  .left{display:none;}
+  .mob-header{display:flex;}
+  .mob-stats{display:grid;}
+  .mob-feed-section{display:block;}
+  .right{padding:28px 20px 60px 20px;min-height:auto;justify-content:flex-start;background:rgba(7,13,18,0.82);}
+  .statusbar{left:20px;right:20px;font-size:8px;}
+  .tabs{margin-bottom:20px;}
+  .tab{font-size:10px;letter-spacing:3px;padding:11px;}
+  .form-title{font-size:22px;}
+  .field input{font-size:14px;padding:12px 14px;}
+  .btn{font-size:15px;padding:14px;letter-spacing:4px;}
+  .oauth-btn{font-size:9px;padding:10px 6px;}
+  .roles{gap:8px;}
+  .role-card{padding:12px 8px;}
+  .toast{right:12px;left:12px;max-width:none;transform:translateY(-120%);}
+  .toast.show{transform:translateY(0);}
+}
+
+/* Mobile Live Feed */
+.mob-feed-section{display:none;background:var(--panel);border-bottom:1px solid var(--border);padding:12px 16px;}
+.mob-feed-section .feed-hdr{margin-bottom:8px;}
+.mob-feed-section .feed-row{grid-template-columns:52px 72px 1fr;font-size:9px;}
+
+/* Small mobile */
+@media(max-width:400px){
+  .mob-header{padding:12px 16px;}
+  .mob-logo{font-size:24px;}
+  .right{padding:22px 16px 60px 16px;}
+  .statusbar{left:16px;right:16px;}
+  .tab{font-size:9px;letter-spacing:2px;padding:10px;}
+}
+</style>
+</head>
+<body style="display: none;">
+
+<canvas id="canvas"></canvas>
+<div class="scanline"></div>
+<div class="toast" id="toast"></div>
+
+<!-- MOBILE HEADER (hidden on desktop) -->
+<div class="mob-header">
+  <div class="mob-logo">
+    <span class="r">DUAL</span>
+    <span class="d">//</span>
+    <span class="b">OPS</span>
+    <span class="t">.AI</span>
+  </div>
+  <div class="mob-badge">● LIVE</div>
+</div>
+
+<!-- MOBILE STATS STRIP -->
+<div class="mob-stats">
+  <div class="mob-stat"><span class="mob-val r">52,847</span><span class="mob-lbl">Attacks</span></div>
+  <div class="mob-stat"><span class="mob-val b">58,291</span><span class="mob-lbl">Defenses</span></div>
+  <div class="mob-stat"><span class="mob-val g">47,603</span><span class="mob-lbl">Neutralized</span></div>
+</div>
+<div class="mob-feed-section" id="mob-feed-section">
+  <div class="feed-hdr"><div class="pulse"></div>LIVE OPERATIONS FEED</div>
+  <div class="feed" id="mob-feed"></div>
+</div>
+
+
+<div class="shell">
+
+  <!-- ══════ LEFT PANEL (desktop only) ══════ -->
+  <div class="left">
+    <div>
+      <h1 class="logo-wrap">
+        <span class="logo-red">DUAL</span>
+        <span class="logo-div">//</span>
+        <span class="logo-blue">OPS</span>
+        <span class="logo-tld">.AI</span>
+      </h1>
+      <div class="logo-sub">// Dual AI Operations Platform — Classified Build v1.0.0</div>
+    </div>
+
+    <div>
+      <div class="hero-tag">Next Generation Cyber Warfare Simulation</div>
+      <div class="hero-main">
+        Two AI Forces.<br/>
+        <span class="r">One</span> Battlefield.<br/>
+        <span class="b">Zero</span> Limits.
+      </div>
+    </div>
+
+    <p class="hero-desc">
+      Deploy autonomous red team AI agents against intelligent blue team defenders.
+      Watch real attack patterns, real defense strategies — learn from every exchange.
+      The world's first free AI vs AI cybersecurity battle platform.
+    </p>
+
+    <div>
+      <div class="meter-label">
+        <span class="r">⬛ RED DOMINANCE</span>
+        <span class="b">BLUE CONTROL ⬛</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-red"></div>
+        <div class="meter-blue"></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="stat-val r" id="s1">0</span><span class="stat-lbl">Attacks Run</span></div>
+      <div class="stat"><span class="stat-val b" id="s2">0</span><span class="stat-lbl">Defenses Up</span></div>
+      <div class="stat"><span class="stat-val g" id="s3">0</span><span class="stat-lbl">Neutralized</span></div>
+    </div>
+
+    <div>
+      <div class="feed-hdr"><div class="pulse"></div>LIVE OPERATIONS FEED</div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+
+  <!-- ══════ RIGHT PANEL (auth) ══════ -->
+  <div class="right">
+    <div class="c tl"></div><div class="c tr"></div>
+    <div class="c bl"></div><div class="c br"></div>
+
+    <div class="tabs">
+      <button class="tab ab" id="ti" onclick="go('in')">ACCESS</button>
+      <button class="tab"    id="tu" onclick="go('up')">ENLIST</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="sec on" id="si">
+      <div class="form-head">
+        <div class="form-title">OPERATOR ACCESS</div>
+        <div class="form-sub">Authenticate to enter the dual operations arena</div>
+      </div>
+      <div class="field">
+        <label>Operator ID / Email</label>
+        <input type="email" id="le" placeholder="operator@dualops.ai" autocomplete="email"/>
+      </div>
+      <div class="field">
+        <label>Access Key <a onclick="showT('Password reset in Module 2','err')">Forgot key?</a></label>
+        <input type="password" id="lp" placeholder="••••••••••••" autocomplete="current-password"/>
+      </div>
+      <button class="btn btn-blue" onclick="doLogin()">▶ INITIATE SESSION</button>
+      <div class="or"><span>OR CONTINUE WITH</span></div>
+      <div class="oauth">
+        <button class="oauth-btn" onclick="window.location.href='/api/auth/github/login'">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+          GITHUB
+        </button>
+        <button class="oauth-btn" onclick="window.location.href='/api/auth/google/login'">
+          <svg width="13" height="13" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          GOOGLE
+        </button>
+      </div>
+      <div class="form-footer">No account? <a onclick="go('up')">Enlist as Operator →</a></div>
+    </div>
+
+    <!-- SIGNUP -->
+    <div class="sec" id="su">
+      <div class="form-head">
+        <div class="form-title">OPERATOR ENLISTMENT</div>
+        <div class="form-sub">Register your identity in the DUALOPS.AI network</div>
+      </div>
+      <div class="field">
+        <label>Operator Callsign</label>
+        <input type="text" id="un" placeholder="e.g. GHOST_ZERO" autocomplete="username"/>
+      </div>
+      <div class="field">
+        <label>Secure Email</label>
+        <input type="email" id="ue" placeholder="operator@dualops.ai" autocomplete="email"/>
+      </div>
+      <div class="field">
+        <label>Access Key</label>
+        <input type="password" id="up2" placeholder="Min 8 characters" autocomplete="new-password" oninput="str(this.value)"/>
+        <div class="str-wrap">
+          <div class="str-seg" id="ss1"></div>
+          <div class="str-seg" id="ss2"></div>
+          <div class="str-seg" id="ss3"></div>
+          <div class="str-seg" id="ss4"></div>
+        </div>
+      </div>
+      <div class="role-lbl">Select Combat Role</div>
+      <div class="roles">
+        <div class="role-card" id="rr" onclick="pick('red')">
+          <span class="role-icon">🔴</span>
+          <span class="role-name r">RED TEAM</span>
+          <span class="role-desc">ATTACKER AI OPS</span>
+        </div>
+        <div class="role-card" id="rb" onclick="pick('blue')">
+          <span class="role-icon">🔵</span>
+          <span class="role-name b">BLUE TEAM</span>
+          <span class="role-desc">DEFENDER AI OPS</span>
+        </div>
+      </div>
+      <button class="btn btn-red" onclick="doSignup()">▶ DEPLOY OPERATOR</button>
+      <div class="form-footer">Already enlisted? <a onclick="go('in')">← Access System</a></div>
+    </div>
+
+    <div class="statusbar">
+      <span><span class="dot"></span>SYS ONLINE</span>
+      <span id="clk"></span>
+      <span>TLS 1.3 · AES-256</span>
+    </div>
+  </div>
+</div>
+<script>
+// ── CANVAS ──
+const cv=document.getElementById('canvas'),cx=cv.getContext('2d');
+function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;}
+resize(); window.addEventListener('resize',resize);
+const chars='01DUALOPS⚔REDBLUE#$@!%';
+let drops=[];
+function initD(){drops=Array(Math.floor(cv.width/18)).fill(0).map(()=>Math.random()*cv.height);}
+initD(); window.addEventListener('resize',initD);
+const pts=Array.from({length:70},()=>({x:Math.random()*9999,y:Math.random()*9999,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.2+.3,red:Math.random()>.5,a:Math.random()*.25+.05}));
+function draw(){
+  cx.fillStyle='rgba(3,6,8,0.08)';cx.fillRect(0,0,cv.width,cv.height);
+  cx.font='11px Share Tech Mono';
+  drops.forEach((y,i)=>{
+    cx.fillStyle=i%3===0?'rgba(0,255,70,0.55)':'rgba(0,255,70,0.35)';
+    cx.fillText(chars[Math.floor(Math.random()*chars.length)],i*18,y);
+    if(y>cv.height&&Math.random()>.975)drops[i]=0; drops[i]+=15;
+  });
+  pts.forEach(p=>{
+    cx.beginPath();cx.arc(p.x%cv.width,p.y%cv.height,p.r,0,Math.PI*2);
+    cx.fillStyle=p.red?`rgba(0,255,70,${p.a+0.1})`:`rgba(0,200,60,${p.a})`;cx.fill();
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>cv.width)p.vx*=-1;if(p.y<0||p.y>cv.height)p.vy*=-1;
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+
+// ── CLOCK ──
+function tick(){const n=new Date();document.getElementById('clk').textContent=n.toISOString().replace('T',' ').substring(0,19)+' UTC';}
+setInterval(tick,1000);tick();
+
+// ── COUNTERS ──
+function count(id,target){let v=0,step=Math.ceil(target/70);const t=setInterval(()=>{v=Math.min(v+step,target);document.getElementById(id).textContent=v.toLocaleString();if(v>=target)clearInterval(t);},25);}
+setTimeout(()=>{count('s1',52847);count('s2',58291);count('s3',47603);},400);
+
+// ── FEED ──
+const ops=[
+  {type:'EXPLOIT',cls:'r',side:'rr',msg:'Buffer overflow on kernel module'},
+  {type:'BLOCKED',cls:'g',side:'br',msg:'Blue AI neutralized reverse shell'},
+  {type:'RECON  ',cls:'b',side:'br',msg:'Port scan 443,22,8080,3306'},
+  {type:'BREACH ',cls:'r',side:'rr',msg:'Red agent exfiltrated 4.1MB'},
+  {type:'PATCH  ',cls:'g',side:'br',msg:'Zero-day CVE-2024-1337 patched'},
+  {type:'ATTACK ',cls:'r',side:'rr',msg:'SQLi on /api/auth endpoint'},
+  {type:'ALERT  ',cls:'o',side:'rr',msg:'Privilege escalation detected'},
+  {type:'CONTAIN',cls:'g',side:'br',msg:'Compromised node isolated'},
+];
+let fi=0;
+function addFeed(){
+  const now=new Date();
+  const t=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const d=ops[fi%ops.length];
+
+  // Desktop feed
+  const feed=document.getElementById('feed');
+  if(feed){
+    const row=document.createElement('div');
+    row.className=`feed-row ${d.side}`;
+    row.innerHTML=`<span class="ft">${t}</span><span class="ftype ${d.cls}">${d.type}</span><span class="fmsg">${d.msg}</span>`;
+    feed.prepend(row);if(feed.children.length>5)feed.removeChild(feed.lastChild);
+  }
+
+  // Mobile feed
+  const mobFeed=document.getElementById('mob-feed');
+  if(mobFeed){
+    const row2=document.createElement('div');
+    row2.className=`feed-row ${d.side}`;
+    row2.innerHTML=`<span class="ft">${t}</span><span class="ftype ${d.cls}">${d.type}</span><span class="fmsg">${d.msg}</span>`;
+    mobFeed.prepend(row2);if(mobFeed.children.length>4)mobFeed.removeChild(mobFeed.lastChild);
+  }
+
+  fi++;
+}
+setInterval(addFeed,2000);addFeed();
+
+// ── TABS ──
+let role=null;
+function go(tab){
+  document.getElementById('si').classList.toggle('on',tab==='in');
+  document.getElementById('su').classList.toggle('on',tab==='up');
+  document.getElementById('ti').className='tab'+(tab==='in'?' ab':'');
+  document.getElementById('tu').className='tab'+(tab==='up'?' ar':'');
+}
+
+// ── ROLE ──
+function pick(r){
+  role=r;
+  document.getElementById('rr').className='role-card'+(r==='red'?' pr':'');
+  document.getElementById('rb').className='role-card'+(r==='blue'?' pb':'');
+}
+
+// ── STRENGTH ──
+function str(v){
+  const s=[v.length>=8,/[A-Z]/.test(v),/[0-9]/.test(v),/[^A-Za-z0-9]/.test(v)];
+  const c=['#ff1744','#ff9100','#ffe600','#00e676'];
+  s.forEach((ok,i)=>{document.getElementById('ss'+(i+1)).style.background=ok?c[i]:'var(--border)';});
+}
+
+// ── TOAST ──
+function showT(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=(type==='ok'?'✓ ':'✗ ')+msg;
+  t.className='toast show'+(type==='err'?' err':'');
+  setTimeout(()=>t.className='toast',3500);
+}
+
+// Helper to transition body opacity and redirect to dashboard
+function triggerRedirect() {
+  setTimeout(()=>{
+    document.body.style.transition='opacity 0.3s';
+    document.body.style.opacity='0';
+    setTimeout(()=>{ window.location.replace('dualops-dashboard.html'); },300);
+  },200);
+}
+
+// ── LOGIN ──
+async function doLogin(){
+  const e=document.getElementById('le').value,p=document.getElementById('lp').value;
+  if(!e||!p){showT('Operator ID and Access Key required','err');return;}
+  if(!e.includes('@')){showT('Invalid Operator ID format','err');return;}
+
+  showT('Authenticating operator...');
+
+  // Try real backend login
+  try{
+    const res=await fetch('/api/auth/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:e,password:p})
+    });
+    const data=await res.json();
+    if(res.ok && data.access_token){
+      localStorage.setItem('dualops_token',data.access_token);
+      localStorage.setItem('dualops_operator',JSON.stringify(data.operator));
+      showT('✓ Access granted — deploying to arena...');
+      triggerRedirect();
+    } else {
+      const msg=data.detail||'Authentication failed';
+      showT(msg,'err');
+    }
+  } catch(err){
+    showT('API server is offline — please make sure the backend is running','err');
+  }
+}
+
+// ── SIGNUP ──
+async function doSignup(){
+  const n=document.getElementById('un').value,e=document.getElementById('ue').value,p=document.getElementById('up2').value;
+  if(!n||!e||!p){showT('All fields are required','err');return;}
+  if(p.length<8){showT('Access Key must be 8+ characters','err');return;}
+  if(!role){showT('Select your combat role: RED or BLUE','err');return;}
+
+  showT('Deploying operator...');
+
+  // Try real backend register
+  try{
+    const res=await fetch('/api/auth/register',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({callsign:n.toUpperCase(),email:e,password:p,team_role:role})
+    });
+    const data=await res.json();
+    if(res.ok && data.access_token){
+      localStorage.setItem('dualops_token',data.access_token);
+      localStorage.setItem('dualops_operator',JSON.stringify(data.operator));
+      showT(`✓ Operator [${n.toUpperCase()}] registered!`);
+      triggerRedirect();
+    } else {
+      const msg=data.detail||'Registration error';
+      showT(msg,'err');
+    }
+  } catch(err){
+    showT('API server is offline — please make sure the backend is running','err');
+  }
+
+}
+</script>
+</body>
+</html>

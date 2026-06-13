@@ -1,0 +1,45 @@
+# Python Virtual Environment
+.venv/
+venv/
+ENV/
+
+# Python Cache & Compiled Files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Database & Dynamic Files
+*.db
+*.sqlite3
+dualops.db
+/app/data/
+/data/
+
+# Secrets & Environment Configurations
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Editor Settings
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# OS Files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

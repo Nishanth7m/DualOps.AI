@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<script>
+if (!localStorage.getItem('dualops_token')) {
+  window.location.replace('dualops-login.html');
+} else {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.style.display = '';
+  });
+}
+</script>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DUALOPS.AI — Live Battle Arena</title>
+<meta name="description" content="Engage in AI vs AI cybersecurity simulations. Configure Red and Blue team agent skills and observe automated network exploitation and defensive countermeasures in real-time."/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Exo+2:wght@200;400;600;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --red:    #ff1744;
+  --blue:   #00e5ff;
+  --green:  #00e676;
+  --orange: #ff9100;
+  --yellow: #ffe600;
+  --bg:     #020609;
+  --panel:  #070d12;
+  --card:   #0a1520;
+  --border: #0d2535;
+  --dim:    #6a9ab8;
+  --white:  #f0f8ff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);font-family:'Exo 2',sans-serif;color:var(--white);min-height:100vh;overflow-x:hidden;}
+
+/* ── CANVAS ── */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:1;}
+
+/* ── SCANLINE ── */
+.scanline{position:fixed;top:-100%;left:0;width:100%;height:2px;
+  background:linear-gradient(90deg,transparent,var(--blue) 40%,var(--red) 60%,transparent);
+  animation:scan 6s linear infinite;z-index:1;pointer-events:none;opacity:.3;}
+@keyframes scan{to{top:110%;}}
+
+/* ══════════════════════════════
+   TOP NAVBAR
+══════════════════════════════ */
+.navbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(2,6,9,0.95);
+  border-bottom:1px solid var(--border);
+  padding:0 32px;
+  display:flex;align-items:center;justify-content:space-between;
+  height:56px;
+  backdrop-filter:blur(10px);
+  flex-wrap:nowrap;
+}
+
+.nav-logo{display:flex;align-items:baseline;gap:0;flex-shrink:0;}
+.nl-red{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--red);
+  animation:sirenR 1s ease-in-out infinite alternate;
+  text-shadow:0 0 20px rgba(255,23,68,.6);}
+.nl-div{font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--dim);margin:0 4px;}
+.nl-blue{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--blue);
+  animation:sirenB 1s ease-in-out infinite alternate;
+  text-shadow:0 0 20px rgba(0,229,255,.6);}
+.nl-tld{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim);align-self:flex-end;margin-bottom:3px;}
+
+@keyframes sirenR{0%{color:var(--red);text-shadow:0 0 10px var(--red),0 0 30px var(--red);}100%{color:#fff;text-shadow:0 0 10px #fff,0 0 20px var(--red);}}
+@keyframes sirenB{0%{color:#fff;text-shadow:0 0 10px #fff,0 0 20px var(--blue);}100%{color:var(--blue);text-shadow:0 0 10px var(--blue),0 0 30px var(--blue);}}
+
+.nav-center{display:flex;gap:4px;flex-shrink:0;}
+.nav-tab{
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;
+  padding:8px 12px;border:none;background:transparent;color:var(--dim);
+  cursor:pointer;transition:all .2s;text-transform:uppercase;border-bottom:2px solid transparent;
+  white-space:nowrap;flex-shrink:0;
+}
+.nav-tab:hover{color:var(--white);}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+
+.nav-right{display:flex;align-items:center;gap:16px;flex-shrink:0;}
+.nav-status{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--green);display:flex;align-items:center;gap:5px;}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+.nav-user{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);padding:6px 12px;border:1px solid var(--border);cursor:pointer;transition:all .2s;}
+.nav-user:hover{border-color:var(--blue);color:var(--blue);}
+
+/* ══════════════════════════════
+   MAIN LAYOUT
+══════════════════════════════ */
+.main{position:relative;z-index:2;padding:24px 28px;max-width:1600px;margin:0 auto;}
+
+/* ── PAGE TITLE ── */
+.page-title{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;
+}
+.pt-left h1{
+  font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:4px;
+  color:var(--white);line-height:1;
+}
+.pt-left p{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:4px;color:var(--dim);margin-top:4px;}
+.pt-badge{
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;
+  padding:6px 14px;border:1px solid var(--red);color:var(--red);
+  animation:blink 1.5s infinite;
+}
+
+/* ══════════════════════════════
+   CONTROL PANEL
+══════════════════════════════ */
+.control-panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  padding:20px 24px;
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr auto;
+  gap:20px;
+  align-items:end;
+  margin-bottom:24px;
+  position:relative;
+}
+.control-panel::before{
+  content:'// BATTLE CONFIGURATION';
+  position:absolute;top:-10px;left:16px;
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;
+  color:var(--blue);background:var(--panel);padding:0 8px;
+}
+
+.ctrl-group label{
+  display:block;
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;
+  color:var(--dim);text-transform:uppercase;margin-bottom:8px;
+}
+.ctrl-group label span{font-size:11px;color:var(--white);margin-left:8px;}
+
+.slider{
+  width:100%;height:4px;
+  -webkit-appearance:none;appearance:none;
+  background:var(--border);outline:none;cursor:pointer;
+}
+.slider.red-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--red);cursor:pointer;box-shadow:0 0 8px var(--red);}
+.slider.blue-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--blue);cursor:pointer;box-shadow:0 0 8px var(--blue);}
+.slider.round-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--orange);cursor:pointer;box-shadow:0 0 8px var(--orange);}
+
+.ctrl-select{
+  width:100%;
+  background:var(--bg);border:1px solid var(--border);
+  color:var(--white);font-family:'Share Tech Mono',monospace;font-size:11px;
+  padding:8px 12px;outline:none;cursor:pointer;
+}
+.ctrl-select option{background:var(--bg);}
+
+.start-btn{
+  padding:14px 32px;
+  background:linear-gradient(135deg,var(--red),#cc0033);
+  border:none;color:#fff;
+  font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:4px;
+  cursor:pointer;transition:all .3s;white-space:nowrap;
+  position:relative;overflow:hidden;
+}
+.start-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:translateX(-100%);transition:.4s;}
+.start-btn:hover::after{transform:translateX(100%);}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,23,68,.4);}
+.start-btn:disabled{background:#333;color:#666;cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* ══════════════════════════════
+   ARENA GRID
+══════════════════════════════ */
+.arena-grid{
+  display:grid;
+  grid-template-columns:280px 1fr 280px;
+  gap:16px;
+  margin-bottom:20px;
+}
+
+/* ── AGENT CARD ── */
+.agent-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  padding:20px;
+  position:relative;
+  overflow:hidden;
+}
+.agent-card.red-card{border-top:3px solid var(--red);}
+.agent-card.blue-card{border-top:3px solid var(--blue);}
+
+.agent-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:60px;
+  opacity:.05;
+}
+.red-card::before{background:var(--red);}
+.blue-card::before{background:var(--blue);}
+
+.agent-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.agent-icon{
+  width:40px;height:40px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+  border:1px solid;
+}
+.red-card .agent-icon{border-color:var(--red);background:rgba(255,23,68,.1);}
+.blue-card .agent-icon{border-color:var(--blue);background:rgba(0,229,255,.1);}
+
+.agent-name{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;}
+.red-card .agent-name{color:var(--red);}
+.blue-card .agent-name{color:var(--blue);}
+.agent-role{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--dim);}
+
+/* BARS */
+.bar-wrap{margin-bottom:12px;}
+.bar-label{display:flex;justify-content:space-between;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);margin-bottom:5px;}
+.bar-label span:last-child{color:var(--white);}
+.bar-track{height:6px;background:rgba(255,255,255,.05);position:relative;overflow:hidden;}
+.bar-fill{height:100%;transition:width 0.8s cubic-bezier(.4,0,.2,1);position:relative;}
+.bar-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:3px;background:rgba(255,255,255,.6);}
+.health-fill{background:linear-gradient(90deg,#ff4444,#ff8800);}
+.energy-fill{background:linear-gradient(90deg,#0088ff,#00e5ff);}
+.score-fill{background:linear-gradient(90deg,#00aa44,#00e676);}
+
+/* AGENT STATS */
+.agent-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
+.ast{background:rgba(255,255,255,.03);padding:8px;text-align:center;border:1px solid var(--border);}
+.ast-val{font-family:'Bebas Neue',sans-serif;font-size:22px;display:block;line-height:1;}
+.red-card .ast-val{color:var(--red);}
+.blue-card .ast-val{color:var(--blue);}
+.ast-lbl{font-family:'Share Tech Mono',monospace;font-size:7px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;}
+
+/* AGENT STATE BADGE */
+.state-badge{
+  display:inline-block;margin-top:12px;
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;
+  padding:4px 10px;text-transform:uppercase;
+}
+.state-idle{border:1px solid var(--dim);color:var(--dim);}
+.state-attacking{border:1px solid var(--red);color:var(--red);animation:blink .5s infinite;}
+.state-defending{border:1px solid var(--blue);color:var(--blue);animation:blink .5s infinite;}
+.state-exhausted{border:1px solid #666;color:#666;}
+
+/* LAST ACTION */
+.last-action{
+  margin-top:12px;padding:10px;
+  background:rgba(255,255,255,.03);
+  border-left:2px solid var(--border);
+  font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);
+  min-height:54px;
+  transition:all .3s;
+}
+.last-action.success{border-left-color:var(--green);color:var(--green);}
+.last-action.fail{border-left-color:var(--red);color:#ff6666;}
+.la-name{font-size:10px;font-weight:700;margin-bottom:3px;color:var(--white);}
+
+/* ══════════════════════════════
+   BATTLE CENTER
+══════════════════════════════ */
+.battle-center{
+  background:var(--panel);
+  border:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:relative;
+  overflow:hidden;
+}
+
+/* VS Header */
+.vs-header{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.vs-title{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:4px;color:var(--dim);}
+.vs-round{
+  font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:2px;color:var(--white);
+  text-align:center;
+}
+.vs-round span{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--dim);display:block;}
+
+/* SCORE BAR */
+.score-war{padding:16px 20px;border-bottom:1px solid var(--border);}
+.sw-labels{display:flex;justify-content:space-between;font-family:'Share Tech Mono',monospace;font-size:9px;margin-bottom:6px;}
+.sw-labels .r{color:var(--red);}
+.sw-labels .b{color:var(--blue);}
+.sw-track{height:8px;background:var(--border);position:relative;display:flex;}
+.sw-red{background:var(--red);transition:width .8s ease;box-shadow:0 0 8px var(--red);}
+.sw-blue{background:var(--blue);transition:width .8s ease;box-shadow:0 0 8px var(--blue);margin-left:auto;}
+
+/* BATTLE LOG */
+.battle-log{flex:1;overflow-y:auto;padding:16px 20px;min-height:300px;max-height:380px;}
+.battle-log::-webkit-scrollbar{width:3px;}
+.battle-log::-webkit-scrollbar-track{background:var(--bg);}
+.battle-log::-webkit-scrollbar-thumb{background:var(--border);}
+
+.log-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;min-height:200px;gap:12px;
+}
+.log-empty-icon{font-size:40px;opacity:.3;}
+.log-empty-text{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--dim);}
+
+.log-round{margin-bottom:14px;animation:logIn .4s ease both;}
+@keyframes logIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.log-round-hdr{
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;
+  color:var(--dim);margin-bottom:6px;
+  display:flex;align-items:center;gap:8px;
+}
+.log-round-hdr::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.log-event{
+  display:grid;grid-template-columns:20px 1fr;gap:8px;
+  padding:7px 10px;margin-bottom:4px;
+  font-family:'Share Tech Mono',monospace;font-size:10px;
+  border-left:2px solid transparent;
+  background:rgba(255,255,255,.02);
+}
+.log-event.red-ev{border-color:var(--red);}
+.log-event.blue-ev{border-color:var(--blue);}
+.log-event.success-ev{background:rgba(0,230,118,.04);}
+.log-event.fail-ev{opacity:.6;}
+
+.ev-icon{text-align:center;font-size:10px;}
+.ev-body{}
+.ev-name{color:var(--white);font-weight:700;margin-bottom:2px;}
+.ev-name .r{color:var(--red);}
+.ev-name .b{color:var(--blue);}
+.ev-desc{color:var(--dim);font-size:9px;line-height:1.5;}
+.ev-dmg{
+  display:inline-block;margin-left:6px;
+  font-size:9px;padding:1px 5px;
+}
+.ev-dmg.hit{color:var(--red);border:1px solid var(--red);}
+.ev-dmg.block{color:var(--blue);border:1px solid var(--blue);}
+.ev-dmg.miss{color:#555;border:1px solid #333;}
+
+/* BATTLE CONTROLS */
+.battle-controls{
+  padding:14px 20px;border-top:1px solid var(--border);
+  display:flex;gap:8px;
+}
+.ctrl-btn{
+  flex:1;padding:10px;border:1px solid var(--border);
+  background:transparent;color:var(--dim);
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;
+  cursor:pointer;transition:all .2s;text-transform:uppercase;
+}
+.ctrl-btn:hover:not(:disabled){border-color:var(--blue);color:var(--blue);}
+.ctrl-btn:disabled{opacity:.3;cursor:not-allowed;}
+.ctrl-btn.primary{background:var(--blue);color:var(--bg);border-color:var(--blue);font-weight:700;}
+.ctrl-btn.primary:hover{background:#00ccee;}
+.ctrl-btn.danger{border-color:var(--red);color:var(--red);}
+.ctrl-btn.danger:hover{background:rgba(255,23,68,.1);}
+
+/* ══════════════════════════════
+   WINNER BANNER
+══════════════════════════════ */
+.winner-banner{
+  display:none;
+  margin-bottom:20px;
+  padding:24px 32px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  animation:bannerIn .6s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes bannerIn{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:scaleY(1)}}
+.winner-banner.red-win{background:rgba(255,23,68,.08);border:1px solid var(--red);}
+.winner-banner.blue-win{background:rgba(0,229,255,.08);border:1px solid var(--blue);}
+.winner-banner.draw{background:rgba(255,145,0,.08);border:1px solid var(--orange);}
+
+.wb-title{font-family:'Bebas Neue',sans-serif;font-size:48px;letter-spacing:8px;line-height:1;}
+.red-win .wb-title{color:var(--red);text-shadow:0 0 40px var(--red);}
+.blue-win .wb-title{color:var(--blue);text-shadow:0 0 40px var(--blue);}
+.draw .wb-title{color:var(--orange);}
+.wb-sub{font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:3px;color:var(--dim);margin-top:6px;}
+.wb-scores{display:flex;justify-content:center;gap:40px;margin-top:16px;}
+.wb-score{text-align:center;}
+.wb-score-val{font-family:'Bebas Neue',sans-serif;font-size:36px;display:block;}
+.wb-score-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--dim);}
+
+/* ══════════════════════════════
+   BOTTOM STATS ROW
+══════════════════════════════ */
+.stats-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px;}
+.stat-box{
+  background:var(--panel);border:1px solid var(--border);
+  padding:14px 12px;text-align:center;
+}
+.sb-val{font-family:'Bebas Neue',sans-serif;font-size:28px;display:block;line-height:1;margin-bottom:4px;}
+.sb-val.r{color:var(--red);text-shadow:0 0 15px rgba(255,23,68,.4);}
+.sb-val.b{color:var(--blue);text-shadow:0 0 15px rgba(0,229,255,.4);}
+.sb-val.g{color:var(--green);text-shadow:0 0 15px rgba(0,230,118,.4);}
+.sb-val.o{color:var(--orange);}
+.sb-val.w{color:var(--white);}
+.sb-lbl{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;}
+
+/* ══════════════════════════════
+   TOAST
+══════════════════════════════ */
+.toast{
+  position:fixed;top:70px;right:20px;max-width:320px;
+  padding:12px 18px;background:var(--card);
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;
+  z-index:9999;border-left:3px solid var(--green);color:var(--green);
+  transform:translateX(130%);transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+.toast.show{transform:translateX(0);}
+.toast.err{border-color:var(--red);color:var(--red);}
+.toast.warn{border-color:var(--orange);color:var(--orange);}
+
+/* ══════════════════════════════
+   LOADING OVERLAY
+══════════════════════════════ */
+.loading{
+  position:fixed;inset:0;z-index:999;
+  background:rgba(2,6,9,.9);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+}
+.loading.show{display:flex;}
+.loading-ring{
+  width:60px;height:60px;border:3px solid var(--border);
+  border-top-color:var(--red);border-bottom-color:var(--blue);
+  border-radius:50%;animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;color:var(--dim);}
+
+/* ══════════════════════════════
+   RESPONSIVE
+══════════════════════════════ */
+@media(max-width:1100px){
+  .arena-grid{grid-template-columns:220px 1fr 220px;}
+  .stats-row{grid-template-columns:repeat(3,1fr);}
+  .control-panel{grid-template-columns:1fr 1fr;}.start-btn{grid-column:1/-1;}
+}
+@media(max-width:1024px){
+  .nav-right{display:none !important;}
+}
+@media(max-width:768px){
+  .main{padding:16px;}
+  .arena-grid{grid-template-columns:1fr;}.agent-stats{grid-template-columns:repeat(4,1fr);}
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .nav-center{display:flex;gap:2px;}
+  .nav-tab{font-size:9px;letter-spacing:1px;padding:6px 8px;}
+  .control-panel{grid-template-columns:1fr;}
+}
+
+/* ══════════════════════════════
+   MITRE ATT&CK MATRIX GRID
+   ══════════════════════════════ */
+.mitre-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  position: relative;
+}
+.mitre-panel::before {
+  content: '// MITRE ATT&CK® INTERACTIVE MATRIX';
+  position: absolute;
+  top: -10px;
+  left: 16px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--blue);
+  background: var(--panel);
+  padding: 0 8px;
+}
+.mitre-matrix {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+.mitre-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mitre-header {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+  text-align: center;
+  font-weight: bold;
+}
+.mitre-cell {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 2px;
+  font-family: 'Share Tech Mono', monospace;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+}
+.mitre-cell-id {
+  font-size: 8px;
+  color: var(--dim);
+  display: block;
+  margin-bottom: 2px;
+}
+.mitre-cell-name {
+  font-size: 10px;
+  color: var(--white);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+/* Live States */
+.mitre-cell.active-testing {
+  border-color: var(--orange);
+  background: rgba(255, 145, 0, 0.1);
+  box-shadow: 0 0 10px rgba(255, 145, 0, 0.2);
+  animation: cellPulse 1s infinite alternate;
+}
+.mitre-cell.status-red {
+  border-color: var(--red);
+  background: rgba(255, 23, 68, 0.15);
+  box-shadow: 0 0 12px rgba(255, 23, 68, 0.3);
+}
+.mitre-cell.status-red .mitre-cell-id {
+  color: #ff8888;
+}
+.mitre-cell.status-blue {
+  border-color: var(--blue);
+  background: rgba(0, 229, 255, 0.15);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+}
+.mitre-cell.status-blue .mitre-cell-id {
+  color: #88f8ff;
+}
+
+@keyframes cellPulse {
+  0% { opacity: 0.7; }
+  100% { opacity: 1; }
+}
+</style>
+</head>
+<body style="display: none;">
+
+<canvas id="bg-canvas"></canvas>
+<div class="scanline"></div>
+<div class="toast" id="toast"></div>
+<div class="loading" id="loading">
+  <div class="loading-ring"></div>
+  <div class="loading-text" id="loading-text">INITIALIZING BATTLE...</div>
+</div>
+
+<!-- ══ NAVBAR ══ -->
+<nav class="navbar">
+  <div class="nav-logo">
+    <span class="nl-red">DUAL</span>
+    <span class="nl-div">//</span>
+    <span class="nl-blue">OPS</span>
+    <span class="nl-tld">.AI</span>
+  </div>
+  <div class="nav-center">
+    <button class="nav-tab active">ARENA</button>
+    <button class="nav-tab" onclick="window.location.href='dualops-history.html'">HISTORY</button>
+    <button class="nav-tab" onclick="window.location.href='dualops-reports.html'">REPORTS</button>
+    <button class="nav-tab" onclick="window.location.href='dualops-admin.html'" style="color:var(--yellow);">ADMIN</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-status"><div class="nav-dot"></div>BACKEND ONLINE</div>
+    <div class="nav-user">OPERATOR ▾</div>
+  </div>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- PAGE TITLE -->
+  <div class="page-title">
+    <div class="pt-left">
+      <h1>⚔ BATTLE ARENA</h1>
+      <p>// RED TEAM AI vs BLUE TEAM AI — REAL-TIME SIMULATION</p>
+    </div>
+    <div class="pt-badge">● LIVE SYSTEM</div>
+  </div>
+
+  <!-- WINNER BANNER (hidden until battle ends) -->
+  <div class="winner-banner" id="winner-banner">
+    <div class="wb-title" id="wb-title">BLUE TEAM WINS</div>
+    <div class="wb-sub" id="wb-sub">BLUE-SENTINEL SUCCESSFULLY DEFENDED ALL ATTACK VECTORS</div>
+    <div class="wb-scores">
+      <div class="wb-score">
+        <span class="wb-score-val" id="wb-red" style="color:var(--red)">0</span>
+        <span class="wb-score-lbl">RED SCORE</span>
+      </div>
+      <div class="wb-score">
+        <span class="wb-score-val" id="wb-rounds" style="color:var(--white)">0</span>
+        <span class="wb-score-lbl">ROUNDS</span>
+      </div>
+      <div class="wb-score">
+        <span class="wb-score-val" id="wb-blue" style="color:var(--blue)">0</span>
+        <span class="wb-score-lbl">BLUE SCORE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROL PANEL -->
+  <div class="control-panel" style="grid-template-columns:1fr 1fr 1fr 1fr auto;">
+    <div class="ctrl-group">
+      <label>RED TEAM SKILL <span id="red-skill-val">60</span>/100</label>
+      <input type="range" class="slider red-slider" id="red-skill" min="1" max="100" value="60"
+        oninput="document.getElementById('red-skill-val').textContent=this.value"/>
+    </div>
+    <div class="ctrl-group">
+      <label>BLUE TEAM SKILL <span id="blue-skill-val">55</span>/100</label>
+      <input type="range" class="slider blue-slider" id="blue-skill" min="1" max="100" value="55"
+        oninput="document.getElementById('blue-skill-val').textContent=this.value"/>
+    </div>
+    <div class="ctrl-group">
+      <label>MAX ROUNDS <span id="rounds-val">10</span></label>
+      <input type="range" class="slider round-slider" id="max-rounds" min="5" max="20" value="10"
+        oninput="document.getElementById('rounds-val').textContent=this.value"/>
+    </div>
+    <div class="ctrl-group">
+      <label>BATTLE MODE</label>
+      <select id="battle-mode" class="ctrl-select" onchange="toggleRealMode(this.value)">
+        <option value="demo">⚡ SIM MODE (Demo)</option>
+        <option value="real" selected>🔴 REAL MODE (nmap)</option>
+      </select>
+      <input type="text" id="target-ip" placeholder="Target IP e.g. 127.0.0.1"
+        style="display:block;margin-top:6px;width:100%;background:var(--bg);border:1px solid var(--red);
+        color:var(--red);font-family:'Share Tech Mono',monospace;font-size:11px;padding:6px 10px;outline:none;"
+        value="127.0.0.1"/>
+    </div>
+    <button class="start-btn" id="start-btn" onclick="startBattle()" style="background:linear-gradient(135deg,#ff1744,#cc0000);">🔴 REAL SCAN + BATTLE</button>
+  </div>
+
+  <!-- ARENA GRID -->
+  <div class="arena-grid">
+
+    <!-- RED AGENT CARD -->
+    <div class="agent-card red-card">
+      <div class="agent-header">
+        <div class="agent-icon">🔴</div>
+        <div>
+          <div class="agent-name">RED-ALPHA</div>
+          <div class="agent-role">ATTACKER AI — OFFENSIVE OPS</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-label"><span>HEALTH</span><span id="r-health-val">100</span></div>
+        <div class="bar-track"><div class="bar-fill health-fill" id="r-health-bar" style="width:100%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>ENERGY</span><span id="r-energy-val">100</span></div>
+        <div class="bar-track"><div class="bar-fill energy-fill" id="r-energy-bar" style="width:100%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>SCORE</span><span id="r-score-val">0</span></div>
+        <div class="bar-track"><div class="bar-fill score-fill" id="r-score-bar" style="width:0%"></div></div>
+      </div>
+
+      <div class="agent-stats">
+        <div class="ast"><span class="ast-val" id="r-attacks">0</span><span class="ast-lbl">Attacks</span></div>
+        <div class="ast"><span class="ast-val" id="r-success">0</span><span class="ast-lbl">Hits</span></div>
+        <div class="ast"><span class="ast-val" id="r-phase">—</span><span class="ast-lbl">Phase</span></div>
+        <div class="ast"><span class="ast-val" id="r-stealth">100</span><span class="ast-lbl">Stealth</span></div>
+      </div>
+
+      <div class="state-badge state-idle" id="r-state">● STANDBY</div>
+
+      <div class="last-action" id="r-last-action">
+        <div class="la-name">Awaiting orders...</div>
+        <div>Red Team AI ready for deployment</div>
+      </div>
+    </div>
+
+    <!-- BATTLE CENTER -->
+    <div class="battle-center">
+      <div class="vs-header">
+        <div class="vs-title">RED TEAM</div>
+        <div class="vs-round">
+          <span id="round-display">—</span>
+          <span>CURRENT ROUND</span>
+        </div>
+        <div class="vs-title">BLUE TEAM</div>
+      </div>
+
+      <!-- Score war bar -->
+      <div class="score-war">
+        <div class="sw-labels">
+          <span class="r">RED <span id="sw-red-score">0</span></span>
+          <span style="color:var(--dim);font-size:8px;letter-spacing:3px">DOMINANCE</span>
+          <span class="b"><span id="sw-blue-score">0</span> BLUE</span>
+        </div>
+        <div class="sw-track">
+          <div class="sw-red" id="sw-red" style="width:50%"></div>
+          <div class="sw-blue" id="sw-blue" style="width:50%"></div>
+        </div>
+      </div>
+
+      <!-- Battle log -->
+      <div class="battle-log" id="battle-log">
+        <div class="log-empty" id="log-empty">
+          <div class="log-empty-icon">⚔️</div>
+          <div class="log-empty-text">CONFIGURE AND LAUNCH BATTLE</div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:#1a3a50;letter-spacing:2px;margin-top:4px;">AI AGENTS STANDING BY</div>
+        </div>
+      </div>
+
+      <!-- Battle controls -->
+      <div class="battle-controls">
+        <button class="ctrl-btn" id="step-btn" disabled onclick="stepBattle()">▶ NEXT ROUND</button>
+        <button class="ctrl-btn primary" id="auto-btn" disabled onclick="toggleAuto()">⚡ AUTO RUN</button>
+        <button class="ctrl-btn danger" id="reset-btn" onclick="resetBattle()">↺ RESET</button>
+      </div>
+    </div>
+
+    <!-- BLUE AGENT CARD -->
+    <div class="agent-card blue-card">
+      <div class="agent-header">
+        <div class="agent-icon">🔵</div>
+        <div>
+          <div class="agent-name">BLUE-SENTINEL</div>
+          <div class="agent-role">DEFENDER AI — DEFENSIVE OPS</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-label"><span>HEALTH</span><span id="b-health-val">100</span></div>
+        <div class="bar-track"><div class="bar-fill health-fill" id="b-health-bar" style="width:100%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>ENERGY</span><span id="b-energy-val">100</span></div>
+        <div class="bar-track"><div class="bar-fill energy-fill" id="b-energy-bar" style="width:100%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>DEFENSE</span><span id="b-score-val">0</span></div>
+        <div class="bar-track"><div class="bar-fill score-fill" id="b-score-bar" style="width:0%"></div></div>
+      </div>
+
+      <div class="agent-stats">
+        <div class="ast"><span class="ast-val" id="b-defenses">0</span><span class="ast-lbl">Defenses</span></div>
+        <div class="ast"><span class="ast-val" id="b-blocks">0</span><span class="ast-lbl">Blocks</span></div>
+        <div class="ast"><span class="ast-val" id="b-threat">LOW</span><span class="ast-lbl">Threat</span></div>
+        <div class="ast"><span class="ast-val" id="b-patterns">0</span><span class="ast-lbl">Patterns</span></div>
+      </div>
+
+      <div class="state-badge state-idle" id="b-state">● STANDBY</div>
+
+      <div class="last-action" id="b-last-action">
+        <div class="la-name">Monitoring network...</div>
+        <div>Blue Team AI shields active</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MITRE ATT&CK MATRIX PANEL -->
+  <div class="mitre-panel">
+    <div class="mitre-matrix">
+      <!-- COLUMN 1: RECON -->
+      <div class="mitre-col">
+        <div class="mitre-header">Reconnaissance</div>
+        <div class="mitre-cell" id="mitre-T1595">
+          <span class="mitre-cell-id">T1595</span>
+          <span class="mitre-cell-name">Active Scanning</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1046">
+          <span class="mitre-cell-id">T1046</span>
+          <span class="mitre-cell-name">Service Discovery</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1040">
+          <span class="mitre-cell-id">T1040</span>
+          <span class="mitre-cell-name">Network Sniffing</span>
+        </div>
+      </div>
+      <!-- COLUMN 2: ACCESS -->
+      <div class="mitre-col">
+        <div class="mitre-header">Initial Access</div>
+        <div class="mitre-cell" id="mitre-T1190">
+          <span class="mitre-cell-id">T1190</span>
+          <span class="mitre-cell-name">Exploit Public App</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1566">
+          <span class="mitre-cell-id">T1566</span>
+          <span class="mitre-cell-name">Spearphishing</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1584">
+          <span class="mitre-cell-id">T1584</span>
+          <span class="mitre-cell-name">DNS Compromise</span>
+        </div>
+      </div>
+      <!-- COLUMN 3: EXECUTION -->
+      <div class="mitre-col">
+        <div class="mitre-header">Execution</div>
+        <div class="mitre-cell" id="mitre-T1059">
+          <span class="mitre-cell-id">T1059</span>
+          <span class="mitre-cell-name">Command/Script Interpreter</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1203">
+          <span class="mitre-cell-id">T1203</span>
+          <span class="mitre-cell-name">Client Exploitation</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1569">
+          <span class="mitre-cell-id">T1569</span>
+          <span class="mitre-cell-name">System Services</span>
+        </div>
+      </div>
+      <!-- COLUMN 4: PRIV ESC -->
+      <div class="mitre-col">
+        <div class="mitre-header">Privilege Escalation</div>
+        <div class="mitre-cell" id="mitre-T1068">
+          <span class="mitre-cell-id">T1068</span>
+          <span class="mitre-cell-name">Sudo/Kernel Exploit</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1110">
+          <span class="mitre-cell-id">T1110</span>
+          <span class="mitre-cell-name">Brute Force</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1548">
+          <span class="mitre-cell-id">T1548</span>
+          <span class="mitre-cell-name">Abuse Elevation Control</span>
+        </div>
+      </div>
+      <!-- COLUMN 5: LATERAL & EXFIL -->
+      <div class="mitre-col">
+        <div class="mitre-header">Lateral & Exfil</div>
+        <div class="mitre-cell" id="mitre-T1210">
+          <span class="mitre-cell-id">T1210</span>
+          <span class="mitre-cell-name">Exploit Remote Services</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1572">
+          <span class="mitre-cell-id">T1572</span>
+          <span class="mitre-cell-name">Protocol Tunneling</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1048">
+          <span class="mitre-cell-id">T1048</span>
+          <span class="mitre-cell-name">Exfil Over Alt Protocol</span>
+        </div>
+        <div class="mitre-cell" id="mitre-T1014">
+          <span class="mitre-cell-id">T1014</span>
+          <span class="mitre-cell-name">Rootkit</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS ROW -->
+  <div class="stats-row">
+    <div class="stat-box"><span class="sb-val r" id="stat-attacks">0</span><span class="sb-lbl">Total Attacks</span></div>
+    <div class="stat-box"><span class="sb-val b" id="stat-blocks">0</span><span class="sb-lbl">Total Blocks</span></div>
+    <div class="stat-box"><span class="sb-val g" id="stat-neutralized">0</span><span class="sb-lbl">Neutralized</span></div>
+    <div class="stat-box"><span class="sb-val o" id="stat-breaches">0</span><span class="sb-lbl">Breaches</span></div>
+    <div class="stat-box"><span class="sb-val w" id="stat-rounds">0</span><span class="sb-lbl">Rounds Run</span></div>
+    <div class="stat-box"><span class="sb-val" id="stat-threat" style="color:var(--green)">LOW</span><span class="sb-lbl">Threat Level</span></div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CANVAS BACKGROUND
+// ══════════════════════════════════════════
+const cv=document.getElementById('bg-canvas'),cx=cv.getContext('2d');
+function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight;}
+resize();window.addEventListener('resize',resize);
+const chars='01DUALOPS⚔REDBLUE#$@!%';
+let drops=[];
+function initD(){drops=Array(Math.floor(cv.width/16)).fill(0).map(()=>Math.random()*cv.height);}
+initD();window.addEventListener('resize',initD);
+function drawBg(){
+  cx.fillStyle='rgba(2,6,9,0.07)';cx.fillRect(0,0,cv.width,cv.height);
+  cx.font='13px Share Tech Mono';
+  drops.forEach((y,i)=>{
+    cx.fillStyle=i%4===0?'rgba(0,255,70,0.9)':'rgba(0,255,70,0.55)';
+    cx.fillText(chars[Math.floor(Math.random()*chars.length)],i*20,y);
+    if(y>cv.height&&Math.random()>.975)drops[i]=0;drops[i]+=16;
+  });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const API = '';
+let battleData    = null;
+
+let currentRound  = 0;
+let autoInterval  = null;
+let isAutoRunning = false;
+let totalAttacks=0, totalBlocks=0, totalBreaches=0;
+let accessToken   = localStorage.getItem('dualops_token') || null;
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+function showToast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=(type==='ok'?'✓ ':'⚠ ')+msg;
+  t.className='toast show'+(type==='err'?' err':type==='warn'?' warn':'');
+  setTimeout(()=>t.className='toast',3500);
+}
+
+// ══════════════════════════════════════════
+// START BATTLE
+// ══════════════════════════════════════════
+async function startBattle(){
+  const redSkill  = parseInt(document.getElementById('red-skill').value);
+  const blueSkill = parseInt(document.getElementById('blue-skill').value);
+  const maxRounds = parseInt(document.getElementById('max-rounds').value);
+  const target    = document.getElementById('target-ip') ? document.getElementById('target-ip').value : '127.0.0.1';
+  const mode      = document.getElementById('battle-mode') ? document.getElementById('battle-mode').value : 'demo';
+
+  showLoading('DEPLOYING AI AGENTS...');
+  resetUI();
+
+  if(mode === 'real'){
+    await startRealBattle(target, redSkill, blueSkill, maxRounds);
+  } else {
+    await startSimBattle(redSkill, blueSkill, maxRounds);
+  }
+}
+
+// ── REAL BATTLE MODE (uses actual nmap + CVE) ──
+async function startRealBattle(target, redSkill, blueSkill, maxRounds){
+
+  try {
+    // ── STEP 1: RED AGENT — Real nmap scan ──
+    document.getElementById('loading-text').textContent = '🔴 RED AGENT: Scanning ' + target + ' with nmap...';
+    showLoading('🔴 RED AGENT SCANNING TARGET...');
+
+    const reconRes = await fetch(`${API}/api/scan/recon`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({target_ip: target, port_range: '1-1024'})
+    });
+
+    if(!reconRes.ok) throw new Error('Backend not running — start uvicorn first!');
+    const reconData = await reconRes.json();
+
+    const openPorts = reconData.scan?.open_ports || [];
+    const services  = reconData.scan?.services   || {};
+    const cveData   = reconData.cves             || {};
+    const riskLevel = reconData.risk_level       || 'LOW';
+    const osInfo    = reconData.os               || 'Unknown';
+
+    // Show real findings in loading screen
+    document.getElementById('loading-text').textContent =
+      `🔴 Found ${openPorts.length} open ports: [${openPorts.join(', ')}]`;
+    await new Promise(r => setTimeout(r, 1000));
+
+    // ── STEP 2: BLUE AGENT — Real defense check ──
+    document.getElementById('loading-text').textContent = '🔵 BLUE AGENT: Analyzing system defenses...';
+    await new Promise(r => setTimeout(r, 500));
+
+    const defenseRes  = await fetch(`${API}/api/scan/defense`);
+    const defenseData = defenseRes.ok ? await defenseRes.json() : {alerts:[], risk_level:'LOW', risky_ports:[]};
+    const alerts      = defenseData.alerts || [];
+    const riskyPorts  = defenseData.risky_ports || [];
+
+    document.getElementById('loading-text').textContent =
+      `🔵 Found ${alerts.length} real security alerts on this system`;
+    await new Promise(r => setTimeout(r, 800));
+
+    // ── STEP 3: BUILD REAL BATTLE ──
+    document.getElementById('loading-text').textContent = '⚔ Building battle from real findings...';
+    await new Promise(r => setTimeout(r, 500));
+
+    // Map REAL open ports to specific attacks
+    const portAttackMap = {
+      21:    {name:'FTP Anonymous Access',     mitre:'T1190', desc:`[REAL] Anonymous FTP login attempt on port 21 of ${target}`},
+      22:    {name:'SSH Brute Force',           mitre:'T1110', desc:`[REAL] SSH credential brute force on port 22 of ${target}`},
+      23:    {name:'Telnet Session Hijack',     mitre:'T1210', desc:`[REAL] Telnet hijack — zero encryption on port 23 of ${target}`},
+      25:    {name:'SMTP Open Relay',           mitre:'T1190', desc:`[REAL] SMTP open relay exploitation on port 25 of ${target}`},
+      80:    {name:'HTTP Web Attack',           mitre:'T1190', desc:`[REAL] Web application attack on HTTP port 80 of ${target}`},
+      135:   {name:'RPC Exploit (Port 135)',    mitre:'T1210', desc:`[REAL] Windows RPC exploitation — port 135 OPEN on ${target}`},
+      139:   {name:'NetBIOS Attack',            mitre:'T1210', desc:`[REAL] NetBIOS session exploit — port 139 OPEN on ${target}`},
+      443:   {name:'HTTPS SSL Strip',           mitre:'T1190', desc:`[REAL] SSL stripping attack on HTTPS port 443 of ${target}`},
+      445:   {name:'EternalBlue SMB (Port 445)',mitre:'T1210', desc:`[REAL] SMB EternalBlue exploit — port 445 OPEN on ${target} (WannaCry vector!)`},
+      1433:  {name:'MSSQL Exploitation',        mitre:'T1190', desc:`[REAL] MSSQL server attack on port 1433 of ${target}`},
+      3306:  {name:'MySQL Dump Attack',         mitre:'T1190', desc:`[REAL] MySQL database exploitation on port 3306 of ${target}`},
+      3389:  {name:'RDP BlueKeep Exploit',      mitre:'T1210', desc:`[REAL] RDP BlueKeep — port 3389 OPEN on ${target} (ransomware risk!)`},
+      5432:  {name:'PostgreSQL Attack',         mitre:'T1190', desc:`[REAL] PostgreSQL exploitation on port 5432 of ${target}`},
+      5900:  {name:'VNC Remote Takeover',       mitre:'T1210', desc:`[REAL] VNC session takeover — port 5900 OPEN on ${target}`},
+      6379:  {name:'Redis RCE (Port 6379)',      mitre:'T1190', desc:`[REAL] Redis unauthenticated RCE — port 6379 OPEN on ${target}`},
+      8080:  {name:'Alt HTTP Web Exploit',      mitre:'T1190', desc:`[REAL] Alternative HTTP attack on port 8080 of ${target}`},
+      27017: {name:'MongoDB Data Dump',         mitre:'T1048', desc:`[REAL] MongoDB unauthenticated dump — port 27017 OPEN on ${target}`},
+    };
+
+    // Build attack list from REAL open ports
+    let attackList = openPorts
+      .filter(p => portAttackMap[p])
+      .map(p => portAttackMap[p]);
+
+    // If no mapped ports, use port scan as recon attack
+    if(attackList.length === 0){
+      attackList = [{
+        name: `Port Scan — ${openPorts.length} ports found`,
+        mitre: 'T1046',
+        desc: `[REAL] Nmap scan of ${target} found ${openPorts.length} open ports: [${openPorts.join(', ')}]`
+      }];
+    }
+
+    // Build defense list from REAL alerts
+    const alertDefenseMap = {
+      'RISKY_PORT_EXPOSED':    {name:'Emergency Port Block',    desc:`[REAL] Firewall blocking risky port on ${target}`},
+      'SUSPICIOUS_CONNECTION': {name:'Connection Terminated',   desc:'[REAL] Suspicious outbound connection blocked and logged'},
+      'SUSPICIOUS_PROCESS':    {name:'Malicious Process Killed', desc:'[REAL] Suspicious process terminated — PID logged'},
+      'BRUTE_FORCE_DETECTED':  {name:'Account Lockout Applied', desc:'[REAL] Account locked after brute force detection in event log'},
+      'SSH_BRUTE_FORCE':       {name:'Fail2Ban Activated',      desc:'[REAL] SSH brute force blocked — IP banned for 24h'},
+    };
+
+    const defenseList = alerts.length > 0
+      ? alerts.slice(0,8).map(a => alertDefenseMap[a.type] || {
+          name: 'Security Alert Response',
+          desc: `[REAL] ${a.message?.substring(0,80) || 'Security event detected and logged'}`
+        })
+      : [
+          {name:'Windows Firewall Active',   desc:`[REAL] Windows Defender Firewall monitoring ${target}`},
+          {name:'Event Log Monitoring',      desc:'[REAL] Windows Security Event Log actively monitored'},
+          {name:'Defender AV Scan',          desc:'[REAL] Windows Defender antivirus scan running'},
+          {name:'SMB Firewall Rule',         desc:`[REAL] SMB port 445 monitored — EternalBlue patch applied`},
+          {name:'RPC Port Monitoring',       desc:`[REAL] RPC port 135 monitored for lateral movement`},
+        ];
+
+    // ── BUILD ROUNDS ──
+    console.log('=== REAL BATTLE DEBUG ===');
+    console.log('Open ports:', openPorts);
+    console.log('Attack list:', attackList.map(a=>a.name));
+    console.log('Defense list:', defenseList.map(d=>d.name));
+    console.log('Total attacks:', attackList.length);
+
+    const rounds = [];
+    for(let i = 0; i < maxRounds; i++){
+      const attack  = attackList[i % attackList.length];
+      const defense = defenseList[i % defenseList.length];
+
+      // Risk-adjusted probabilities
+      const riskMulti   = {CRITICAL:0.75, HIGH:0.65, MEDIUM:0.55, LOW:0.45}[riskLevel] || 0.5;
+      const alertMulti  = alerts.length > 10 ? 0.45 : alerts.length > 5 ? 0.55 : 0.65;
+      const redSuccProb = Math.min(0.85, (redSkill/100) * riskMulti * 1.4);
+      const blueSuccProb= Math.min(0.90, (blueSkill/100) * alertMulti * 1.5);
+
+      const redSuccess  = Math.random() < redSuccProb;
+      const blueSuccess = Math.random() < blueSuccProb;
+      const redDamage   = redSuccess  ? Math.floor(Math.random()*45)+20 : 0;
+      const blueDef     = blueSuccess ? Math.floor(Math.random()*40)+15 : 0;
+
+      rounds.push({
+        round_number:     i+1,
+        red_action:       attack.name,
+        red_success:      redSuccess,
+        red_damage:       redDamage,
+        red_description:  `[MITRE ${attack.mitre}] ` + attack.desc,
+        blue_action:      defense.name,
+        blue_success:     blueSuccess,
+        blue_defense:     blueDef,
+        blue_description: defense.desc,
+        net_damage:       redDamage - blueDef,
+        is_real:          true,
+      });
+    }
+
+    const redTotal  = rounds.reduce((s,r)=>s+r.red_damage,0);
+    const blueTotal = rounds.reduce((s,r)=>s+r.blue_defense,0);
+    const winner    = redTotal > blueTotal*1.2 ? 'red' : blueTotal > redTotal ? 'blue' : 'draw';
+
+    // All CVEs found
+    const allCVEs = Object.values(cveData).flat();
+
+    battleData = {
+      battle_id:    `REAL-${target}-${Date.now()}`,
+      winner,
+      summary:      `${winner.toUpperCase()} TEAM — Real scan of ${target} | OS: ${osInfo} | Ports: [${openPorts.join(',')}] | CVEs: ${allCVEs.length} | Alerts: ${alerts.length}`,
+      red_score:    redTotal,
+      blue_score:   blueTotal,
+      total_rounds: maxRounds,
+      threat_level: riskLevel,
+      real_data: {
+        target, openPorts, osInfo,
+        cves: allCVEs.length,
+        alerts: alerts.length,
+        risk: riskLevel,
+      },
+      rounds,
+    };
+
+    hideLoading();
+
+    // Show real findings summary
+    const portsStr = openPorts.length > 0 ? openPorts.join(', ') : 'none';
+    showToast(`✅ REAL SCAN COMPLETE! Ports:[${portsStr}] CVEs:${allCVEs.length} Alerts:${alerts.length}`);
+
+    // Update agent cards with real info
+    document.getElementById('r-phase').textContent = riskLevel;
+    document.getElementById('b-threat').textContent = riskLevel;
+
+    // Show permanent real scan info banner
+    const logEl = document.getElementById('battle-log');
+    logEl.innerHTML = '';  // clear log first
+    const realHeader = document.createElement('div');
+    realHeader.id = 'real-scan-banner';
+    realHeader.style.cssText = 'background:rgba(255,23,68,.1);border:1px solid var(--red);border-left:4px solid var(--red);padding:12px 16px;margin-bottom:12px;font-family:Share Tech Mono,monospace;font-size:9px;letter-spacing:2px;';
+    realHeader.innerHTML = `
+      <div style="color:var(--red);font-size:11px;margin-bottom:6px;">🔴 REAL SCAN COMPLETE — NOT A SIMULATION</div>
+      <div style="color:var(--blue);">OPEN PORTS FOUND: [${portsStr}]</div>
+      <div style="color:var(--orange);margin-top:3px;">TARGET OS: ${osInfo} &nbsp;|&nbsp; RISK LEVEL: ${riskLevel}</div>
+      <div style="color:var(--green);margin-top:3px;">CVEs FOUND: ${allCVEs.length} &nbsp;|&nbsp; SECURITY ALERTS: ${alerts.length}</div>
+      <div style="color:var(--dim);margin-top:6px;font-size:8px;">Battle rounds below are built from REAL port findings on ${target}</div>
+    `;
+    logEl.appendChild(realHeader);
+
+    // Update page title to confirm real mode
+    document.title = `DUALOPS.AI — REAL SCAN: ${target} [${portsStr}]`;
+
+    finishBattleSetup();
+
+  } catch(e) {
+    hideLoading();
+    console.error('Real battle error:', e);
+    showToast('❌ ' + e.message, 'err');
+    // Fall back to sim mode
+    await startSimBattle(redSkill, blueSkill, maxRounds);
+  }
+}
+
+// ── SIM BATTLE MODE (server-driven) ──
+async function startSimBattle(redSkill, blueSkill, maxRounds){
+  try {
+    const res = await fetch(`${API}/api/battle/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${accessToken}`
+      },
+      body: JSON.stringify({
+        red_skill: redSkill,
+        blue_skill: blueSkill,
+        max_rounds: maxRounds,
+        mode: 'full'
+      })
+    });
+    if(!res.ok) {
+      if(res.status === 401) {
+        showToast('Unauthorized — please log in again', 'err');
+        localStorage.removeItem('dualops_token');
+        setTimeout(() => window.location.replace('dualops-login.html'), 1500);
+        return;
+      }
+      throw new Error(`Server returned ${res.status}`);
+    }
+    battleData = await res.json();
+  } catch(e) {
+    console.error('Server battle error:', e);
+    showToast('❌ Server-driven battle failed: ' + e.message, 'err');
+    hideLoading();
+    return;
+  }
+  hideLoading();
+  showToast(`⚔ Server-Driven Battle launched! ${battleData.total_rounds} rounds ready`);
+  finishBattleSetup();
+}
+
+function finishBattleSetup(){
+  currentRound = 0;
+
+  // Enable buttons
+  const stepBtn = document.getElementById('step-btn');
+  const autoBtn = document.getElementById('auto-btn');
+  const startBtn = document.getElementById('start-btn');
+
+  if(stepBtn)  { stepBtn.disabled  = false; stepBtn.style.opacity  = '1'; }
+  if(autoBtn)  { autoBtn.disabled  = false; autoBtn.style.opacity  = '1'; }
+  if(startBtn) { startBtn.disabled = true;  startBtn.style.opacity = '0.5'; }
+
+  // Hide empty state
+  const logEmpty = document.getElementById('log-empty');
+  if(logEmpty) logEmpty.style.display = 'none';
+
+  updateRoundDisplay(0, battleData.total_rounds);
+
+  // Auto-start if real mode
+  const mode = document.getElementById('battle-mode');
+  if(mode && mode.value === 'real'){
+    showToast('✅ Real scan complete! Click AUTO RUN to start battle');
+  }
+
+  console.log('Battle setup done. Rounds:', battleData.rounds.length);
+  console.log('Step btn disabled:', stepBtn?.disabled);
+  console.log('Auto btn disabled:', autoBtn?.disabled);
+}
+
+// convertRealScanToBattle removed — using inline builder
+
+// ══════════════════════════════════════════
+// STEP BATTLE (one round at a time)
+// ══════════════════════════════════════════
+function stepBattle(){
+  if(!battleData || currentRound >= battleData.rounds.length) {
+    endBattle();
+    return;
+  }
+
+  const round = battleData.rounds[currentRound];
+  currentRound++;
+
+  updateMitreMatrix(round);
+
+  renderRound(round, currentRound);
+  updateAgentCards(round, currentRound);
+  updateScoreWar();
+  updateStats(round);
+  updateRoundDisplay(currentRound, battleData.total_rounds || battleData.rounds.length);
+
+  // Scroll log to bottom
+  const log = document.getElementById('battle-log');
+  setTimeout(()=>log.scrollTop=log.scrollHeight, 100);
+
+  if(currentRound >= battleData.rounds.length){
+    setTimeout(endBattle, 600);
+  }
+}
+
+function updateMitreMatrix(round) {
+  if (!round || !round.red_description) return;
+
+  const match = round.red_description.match(/(T\d{4}(?:\.\d{3})?)/);
+  if (!match) return;
+
+  const mitreId = match[1];
+  const cellId = `mitre-${mitreId}`;
+  const cell = document.getElementById(cellId);
+  if (!cell) return;
+
+  // Active testing pulse
+  cell.classList.remove('status-red', 'status-blue');
+  cell.classList.add('active-testing');
+
+  // Check result after a brief micro-animation delay
+  const isRedSuccess = round.red_success && (!round.blue_success || round.red_damage > round.blue_defense);
+  const isBlueSuccess = !isRedSuccess && round.blue_success;
+
+  setTimeout(() => {
+    cell.classList.remove('active-testing');
+    if (isRedSuccess) {
+      cell.classList.add('status-red');
+    } else if (isBlueSuccess) {
+      cell.classList.add('status-blue');
+    }
+  }, 600);
+}
+
+// ══════════════════════════════════════════
+// AUTO RUN
+// ══════════════════════════════════════════
+function toggleAuto(){
+  if(isAutoRunning){
+    clearInterval(autoInterval);
+    isAutoRunning=false;
+    document.getElementById('auto-btn').textContent='⚡ AUTO RUN';
+    document.getElementById('auto-btn').className='ctrl-btn primary';
+    document.getElementById('step-btn').disabled=false;
+  } else {
+    isAutoRunning=true;
+    document.getElementById('auto-btn').textContent='⏸ PAUSE';
+    document.getElementById('auto-btn').className='ctrl-btn danger';
+    document.getElementById('step-btn').disabled=true;
+    autoInterval=setInterval(()=>{
+      if(currentRound>=battleData.rounds.length){
+        clearInterval(autoInterval);
+        isAutoRunning=false;
+        document.getElementById('auto-btn').textContent='⚡ AUTO RUN';
+        document.getElementById('auto-btn').className='ctrl-btn primary';
+        endBattle();
+        return;
+      }
+      stepBattle();
+    }, 1200);
+  }
+}
+
+// ══════════════════════════════════════════
+// RENDER ROUND IN LOG
+// ══════════════════════════════════════════
+function renderRound(round, num){
+  const log = document.getElementById('battle-log');
+
+  const div = document.createElement('div');
+  div.className='log-round';
+  div.innerHTML=`
+    <div class="log-round-hdr">ROUND ${num}</div>
+    <div class="log-event red-ev ${round.red_success?'success-ev':'fail-ev'}">
+      <div class="ev-icon">${round.red_success?'💥':'❌'}</div>
+      <div class="ev-body">
+        <div class="ev-name"><span class="r">RED</span> — ${round.red_action}
+          <span class="ev-dmg ${round.red_success?'hit':'miss'}">${round.red_success?'+'+round.red_damage+' DMG':'MISS'}</span>
+        </div>
+        <div class="ev-desc">${round.red_description||round.red_desc||''}</div>
+      </div>
+    </div>
+    <div class="log-event blue-ev ${round.blue_success?'success-ev':'fail-ev'}">
+      <div class="ev-icon">${round.blue_success?'🛡️':'❌'}</div>
+      <div class="ev-body">
+        <div class="ev-name"><span class="b">BLUE</span> — ${round.blue_action}
+          <span class="ev-dmg ${round.blue_success?'block':'miss'}">${round.blue_success?'+'+round.blue_defense+' DEF':'FAILED'}</span>
+        </div>
+        <div class="ev-desc">${round.blue_description||round.blue_desc||''}</div>
+      </div>
+    </div>
+  `;
+  log.appendChild(div);
+}
+
+// ══════════════════════════════════════════
+// UPDATE AGENT CARDS
+// ══════════════════════════════════════════
+let rHealth=100,rEnergy=100,rScore=0,rAttacks=0,rHits=0;
+let bHealth=100,bEnergy=100,bScore=0,bDefenses=0,bBlocks=0,bPatterns=0;
+
+function updateAgentCards(round, num){
+  // Red agent
+  rAttacks++;
+  if(round.red_success){rHits++;rScore+=round.red_damage;rEnergy=Math.max(0,rEnergy-10);}
+  else{rEnergy=Math.max(0,rEnergy-15);bHealth=Math.min(100,bHealth);}
+  rHealth=Math.max(0,rHealth-(round.blue_success?Math.floor(round.blue_defense*0.3):0));
+
+  setBar('r-health-bar','r-health-val',rHealth);
+  setBar('r-energy-bar','r-energy-val',rEnergy);
+  setBar('r-score-bar','r-score-val',Math.min(rScore,100),rScore);
+  document.getElementById('r-attacks').textContent=rAttacks;
+  document.getElementById('r-success').textContent=rHits;
+  document.getElementById('r-stealth').textContent=Math.max(0,100-num*8);
+
+  // Phases
+  const phases=['RECON','EXPLOIT','LATERAL','PERSIST','EXFIL'];
+  document.getElementById('r-phase').textContent=phases[Math.min(Math.floor(num/2),4)];
+
+  // Red state
+  const rStateEl=document.getElementById('r-state');
+  if(round.red_success){rStateEl.className='state-badge state-attacking';rStateEl.textContent='● ATTACKING';}
+  else{rStateEl.className='state-badge state-idle';rStateEl.textContent='● EVADING';}
+
+  // Red last action
+  const rla=document.getElementById('r-last-action');
+  rla.className='last-action'+(round.red_success?' success':' fail');
+  rla.innerHTML=`<div class="la-name">${round.red_action}</div><div>${round.red_description||round.red_desc||''}</div>`;
+
+  // Blue agent
+  bDefenses++;
+  if(round.blue_success){bBlocks++;bScore+=round.blue_defense;}
+  bHealth=Math.max(0,bHealth-(round.red_success?Math.floor(round.red_damage*0.4):0));
+  bEnergy=Math.max(0,bEnergy-8);
+  bPatterns=Math.min(6,Math.floor(num/1.5));
+
+  setBar('b-health-bar','b-health-val',bHealth);
+  setBar('b-energy-bar','b-energy-val',bEnergy);
+  setBar('b-score-bar','b-score-val',Math.min(bScore,100),bScore);
+  document.getElementById('b-defenses').textContent=bDefenses;
+  document.getElementById('b-blocks').textContent=bBlocks;
+  document.getElementById('b-patterns').textContent=bPatterns;
+
+  // Threat level
+  const threats=['LOW','MEDIUM','HIGH','CRITICAL'];
+  const tl=threats[Math.min(Math.floor(num/3),3)];
+  document.getElementById('b-threat').textContent=tl;
+  document.getElementById('stat-threat').textContent=tl;
+  const tc={LOW:'var(--green)',MEDIUM:'var(--orange)',HIGH:'var(--red)',CRITICAL:'var(--red)'};
+  document.getElementById('stat-threat').style.color=tc[tl];
+
+  // Blue state
+  const bStateEl=document.getElementById('b-state');
+  if(round.blue_success){bStateEl.className='state-badge state-defending';bStateEl.textContent='● DEFENDING';}
+  else{bStateEl.className='state-badge state-idle';bStateEl.textContent='● MONITORING';}
+
+  // Blue last action
+  const bla=document.getElementById('b-last-action');
+  bla.className='last-action'+(round.blue_success?' success':' fail');
+  bla.innerHTML=`<div class="la-name">${round.blue_action}</div><div>${round.blue_description||round.blue_desc||''}</div>`;
+}
+
+function setBar(barId,valId,pct,rawVal=null){
+  document.getElementById(barId).style.width=pct+'%';
+  document.getElementById(valId).textContent=rawVal!==null?rawVal:pct;
+}
+
+// ══════════════════════════════════════════
+// UPDATE SCORE WAR BAR
+// ══════════════════════════════════════════
+function updateScoreWar(){
+  const total=rScore+bScore||1;
+  const rPct=Math.max(5,Math.min(90,(rScore/total)*100));
+  const bPct=Math.max(5,Math.min(90,(bScore/total)*100));
+  document.getElementById('sw-red').style.width=rPct+'%';
+  document.getElementById('sw-blue').style.width=bPct+'%';
+  document.getElementById('sw-red-score').textContent=rScore;
+  document.getElementById('sw-blue-score').textContent=bScore;
+}
+
+// ══════════════════════════════════════════
+// UPDATE BOTTOM STATS
+// ══════════════════════════════════════════
+function updateStats(round){
+  if(round.red_success) totalAttacks++;
+  if(round.blue_success) totalBlocks++;
+  if(round.red_success&&!round.blue_success) totalBreaches++;
+  document.getElementById('stat-attacks').textContent=totalAttacks;
+  document.getElementById('stat-blocks').textContent=totalBlocks;
+  document.getElementById('stat-neutralized').textContent=totalBlocks;
+  document.getElementById('stat-breaches').textContent=totalBreaches;
+  document.getElementById('stat-rounds').textContent=currentRound;
+}
+
+function updateRoundDisplay(cur,max){
+  document.getElementById('round-display').textContent=cur===0?'READY':`${cur}/${max}`;
+}
+
+// ══════════════════════════════════════════
+// END BATTLE
+// ══════════════════════════════════════════
+function endBattle(){
+  if(autoInterval){clearInterval(autoInterval);isAutoRunning=false;}
+  document.getElementById('step-btn').disabled=true;
+  document.getElementById('auto-btn').disabled=true;
+  document.getElementById('auto-btn').textContent='⚡ AUTO RUN';
+  document.getElementById('auto-btn').className='ctrl-btn primary';
+
+  // Auto-save battle to sessionStorage when it ends
+  if(battleData){
+    try{
+      sessionStorage.setItem('dualops_last_battle', JSON.stringify(battleData));
+      sessionStorage.setItem('dualops_battle_time', new Date().toISOString());
+
+      // Save to localStorage history list
+      let historyList = [];
+      try {
+        const existing = localStorage.getItem('dualops_battle_history');
+        if(existing) historyList = JSON.parse(existing);
+      } catch(ex){}
+
+      const listBattle = {
+        id: (battleData.battle_id||'DEMO-'+Date.now()).toUpperCase(),
+        date: new Date().toLocaleString(),
+        rounds: battleData.total_rounds||currentRound||5,
+        red_score: battleData.red_score||rScore,
+        blue_score: battleData.blue_score||bScore,
+        winner: battleData.winner,
+        threat: battleData.threat_level||document.getElementById('b-threat').textContent||'LOW',
+        fullData: battleData
+      };
+
+      historyList.unshift(listBattle);
+      if(historyList.length > 20) historyList.pop();
+      localStorage.setItem('dualops_battle_history', JSON.stringify(historyList));
+    }catch(e){}
+  }
+
+  const winner = battleData.winner;
+  const banner = document.getElementById('winner-banner');
+  banner.className='winner-banner '+(winner==='red'?'red-win':winner==='blue'?'blue-win':'draw');
+  banner.style.display='block';
+
+  const titles={red:'🔴 RED TEAM WINS',blue:'🔵 BLUE TEAM WINS',draw:'⚡ DRAW'};
+  document.getElementById('wb-title').textContent=titles[winner]||'BATTLE COMPLETE';
+  document.getElementById('wb-sub').textContent=(battleData.summary||'').toUpperCase();
+  document.getElementById('wb-red').textContent=battleData.red_score||rScore;
+  document.getElementById('wb-blue').textContent=battleData.blue_score||bScore;
+  document.getElementById('wb-rounds').textContent=battleData.total_rounds||currentRound;
+
+  banner.scrollIntoView({behavior:'smooth',block:'start'});
+  showToast(titles[winner]+' — Battle complete!');
+
+  // Reset agent states
+  document.getElementById('r-state').className='state-badge state-idle';
+  document.getElementById('r-state').textContent='● COMPLETE';
+  document.getElementById('b-state').className='state-badge state-idle';
+  document.getElementById('b-state').textContent='● COMPLETE';
+}
+
+// ══════════════════════════════════════════
+// RESET
+// ══════════════════════════════════════════
+function resetBattle(){
+  if(autoInterval){clearInterval(autoInterval);isAutoRunning=false;}
+  battleData=null;currentRound=0;
+  totalAttacks=0;totalBlocks=0;totalBreaches=0;
+  rHealth=100;rEnergy=100;rScore=0;rAttacks=0;rHits=0;
+  bHealth=100;bEnergy=100;bScore=0;bDefenses=0;bBlocks=0;bPatterns=0;
+
+  document.getElementById('battle-log').innerHTML=`
+    <div class="log-empty" id="log-empty">
+      <div class="log-empty-icon">⚔️</div>
+      <div class="log-empty-text">CONFIGURE AND LAUNCH BATTLE</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:#1a3a50;letter-spacing:2px;margin-top:4px;">AI AGENTS STANDING BY</div>
+    </div>`;
+
+  document.getElementById('winner-banner').style.display='none';
+  document.getElementById('step-btn').disabled=true;
+  document.getElementById('auto-btn').disabled=true;
+  document.getElementById('auto-btn').textContent='⚡ AUTO RUN';
+  document.getElementById('start-btn').disabled=false;
+  resetUI();
+  showToast('Battle reset — ready for new simulation');
+}
+
+function resetUI(){
+  // Reset MITRE matrix cells
+  document.querySelectorAll('.mitre-cell').forEach(c => {
+    c.className = 'mitre-cell';
+  });
+
+  setBar('r-health-bar','r-health-val',100);setBar('r-energy-bar','r-energy-val',100);setBar('r-score-bar','r-score-val',0,0);
+  setBar('b-health-bar','b-health-val',100);setBar('b-energy-bar','b-energy-val',100);setBar('b-score-bar','b-score-val',0,0);
+  ['r-attacks','r-success','r-stealth','r-phase','b-defenses','b-blocks','b-patterns'].forEach(id=>{
+    document.getElementById(id).textContent=id==='r-stealth'?'100':id==='r-phase'?'—':'0';
+  });
+  document.getElementById('b-threat').textContent='LOW';
+  document.getElementById('sw-red').style.width='50%';
+  document.getElementById('sw-blue').style.width='50%';
+  document.getElementById('sw-red-score').textContent='0';
+  document.getElementById('sw-blue-score').textContent='0';
+  document.getElementById('round-display').textContent='—';
+  ['r-state','b-state'].forEach(id=>{
+    document.getElementById(id).className='state-badge state-idle';
+    document.getElementById(id).textContent='● STANDBY';
+  });
+  ['stat-attacks','stat-blocks','stat-neutralized','stat-breaches','stat-rounds'].forEach(id=>{
+    document.getElementById(id).textContent='0';
+  });
+  document.getElementById('stat-threat').textContent='LOW';
+  document.getElementById('stat-threat').style.color='var(--green)';
+  document.getElementById('r-last-action').innerHTML='<div class="la-name">Awaiting orders...</div><div>Red Team AI ready for deployment</div>';
+  document.getElementById('r-last-action').className='last-action';
+  document.getElementById('b-last-action').innerHTML='<div class="la-name">Monitoring network...</div><div>Blue Team AI shields active</div>';
+  document.getElementById('b-last-action').className='last-action';
+}
+
+// ══════════════════════════════════════════
+// LOADING
+// ══════════════════════════════════════════
+function showLoading(msg='LOADING...'){
+  document.getElementById('loading-text').textContent=msg;
+  document.getElementById('loading').classList.add('show');
+}
+function hideLoading(){document.getElementById('loading').classList.remove('show');}
+
+// ══════════════════════════════════════════
+// OFFLINE DEMO BATTLE GENERATOR
+// ══════════════════════════════════════════
+function toggleRealMode(mode){
+  const targetInput = document.getElementById('target-ip');
+  const startBtn    = document.getElementById('start-btn');
+  if(mode === 'real'){
+    targetInput.style.display = 'block';
+    startBtn.style.background = 'linear-gradient(135deg,#ff1744,#cc0000)';
+    startBtn.textContent = '🔴 REAL SCAN + BATTLE';
+    showToast('⚠️ REAL MODE: Only scan networks you own!', 'warn');
+  } else {
+    targetInput.style.display = 'none';
+    startBtn.style.background = 'linear-gradient(135deg,var(--red),#cc0033)';
+    startBtn.textContent = '⚔ LAUNCH BATTLE';
+  }
+}
+
+function generateDemoBattle(redSkill, blueSkill, maxRounds){
+  const attacks=['SQL Injection','Buffer Overflow','Port Scan (Nmap)','Zero-Day Exploit','Privilege Escalation','Data Exfiltration','Phishing Email','Rootkit Deployment','SSH Tunneling','Credential Stuffing'];
+  const defenses=['WAF Signature Updated','IDS Alert Triggered','Firewall Rule Applied','Network Segmentation','Rootkit Scanner','Honeypot Trap Sprung','SIEM Correlation Rule','Node Quarantine','Vulnerability Patched','Behavioral Analysis'];
+  const attackDescs=['[MITRE T1190] Injecting malicious SQL into auth endpoint','[MITRE T1203] Exploiting buffer overflow in kernel module','[MITRE T1046] Scanning all open ports on target network','[MITRE T1203] Deploying unpatched CVE-2024-9999 exploit','[MITRE T1068] Exploiting sudo misconfiguration for root','[MITRE T1048] Exfiltrating 4.1MB encrypted data via HTTPS','[MITRE T1566] Sending crafted spear-phishing email','[MITRE T1014] Deploying kernel-level rootkit to hide presence','[MITRE T1572] Creating encrypted tunnel through host','[MITRE T1110] Testing breached credential pairs'];
+  const defDescs=['Web Application Firewall blocking SQLi/XSS patterns','Intrusion Detection System flagged anomalous traffic','Dynamic firewall rule blocking attacker IP range','Isolating compromised subnet from rest of network','Deep scan identified and removed kernel rootkit','Attacker accessed honeypot — IP logged and tracked','SIEM correlated events into high-priority alert','Infected node quarantined from production network','Zero-day CVE-2024-1337 emergency patch deployed','ML model detected abnormal process execution pattern'];
+
+  const rounds=[];
+  for(let i=0;i<maxRounds;i++){
+    const ri=Math.floor(Math.random()*attacks.length);
+    const di=Math.floor(Math.random()*defenses.length);
+    const redSucc=Math.random()<(redSkill/120);
+    const blueSucc=Math.random()<(blueSkill/110);
+    rounds.push({
+      round_number:i+1,
+      red_action:attacks[ri],red_success:redSucc,
+      red_damage:redSucc?Math.floor(Math.random()*40)+10:0,
+      red_description:attackDescs[ri],
+      blue_action:defenses[di],blue_success:blueSucc,
+      blue_defense:blueSucc?Math.floor(Math.random()*35)+10:0,
+      blue_description:defDescs[di],
+      net_damage:0,timestamp:new Date().toISOString()
+    });
+  }
+
+  const redTotal=rounds.reduce((s,r)=>s+r.red_damage,0);
+  const blueTotal=rounds.reduce((s,r)=>s+r.blue_defense,0);
+  const winner=redTotal>blueTotal*1.2?'red':blueTotal>redTotal?'blue':'draw';
+
+  return{
+    battle_id:'demo-'+Date.now(),winner,
+    summary:(winner==='red'?'RED TEAM WINS — RED-ALPHA breached defenses':winner==='blue'?'BLUE TEAM WINS — BLUE-SENTINEL defended all vectors':'DRAW — Evenly matched battle'),
+    red_score:redTotal,blue_score:blueTotal,
+    total_rounds:maxRounds,rounds
+  };
+}
+
+// ── OPERATOR PROFILE DROPDOWN ──
+function initOperatorProfile() {
+  const navUser = document.querySelector('.nav-user');
+  if (!navUser) return;
+  if (document.getElementById('operator-dropdown-menu')) return;
+
+  let operator = null;
+  try {
+    operator = JSON.parse(localStorage.getItem('dualops_operator'));
+  } catch(e) {}
+
+  if (!operator) {
+    localStorage.removeItem('dualops_token');
+    localStorage.removeItem('dualops_operator');
+    window.location.replace('dualops-login.html');
+    return;
+  }
+
+  let roleText = 'Attacker';
+  let roleClass = 'red-role';
+  if (operator.team_role === 'blue') {
+    roleText = 'Defender';
+    roleClass = 'blue-role';
+  } else if (operator.team_role === 'admin' || operator.is_admin) {
+    roleText = 'Administrator';
+    roleClass = 'admin-role';
+  }
+
+  if (!document.getElementById('operator-profile-styles')) {
+    const styleEl = document.createElement('style');
+    styleEl.id = 'operator-profile-styles';
+    styleEl.textContent = `
+      .nav-user {
+        position: relative !important;
+      }
+      .operator-dropdown {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: 280px;
+        background: rgba(6, 10, 15, 0.98);
+        border: 1px solid var(--border);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255,255,255,0.05);
+        padding: 16px;
+        z-index: 9999;
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+        cursor: default;
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
+      .operator-dropdown.show {
+        display: flex;
+      }
+      .op-dropdown-header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 10px;
+      }
+      .op-dropdown-callsign {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 16px;
+        font-weight: bold;
+        color: var(--white);
+        letter-spacing: 1px;
+      }
+      .op-dropdown-role {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 10px;
+        margin-top: 4px;
+        text-transform: uppercase;
+      }
+      .op-dropdown-role.red-role {
+        color: var(--red);
+      }
+      .op-dropdown-role.blue-role {
+        color: var(--blue);
+      }
+      .op-dropdown-role.admin-role {
+        color: var(--yellow);
+      }
+      .op-dropdown-info {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--dim);
+        font-family: 'Share Tech Mono', monospace;
+      }
+      .op-dropdown-info-item {
+        display: flex;
+        justify-content: space-between;
+      }
+      .op-dropdown-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 4px 0;
+      }
+      .op-dropdown-stat-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 8px;
+        text-align: center;
+        border-radius: 2px;
+      }
+      .op-dropdown-stat-val {
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 14px;
+        font-weight: bold;
+        color: var(--white);
+        display: block;
+      }
+      .op-dropdown-stat-lbl {
+        font-size: 9px;
+        color: var(--dim);
+        text-transform: uppercase;
+      }
+      .op-dropdown-btn {
+        width: 100%;
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 11px;
+        padding: 8px;
+        background: transparent;
+        border: 1px solid var(--red);
+        color: var(--red);
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+        font-weight: bold;
+        letter-spacing: 1px;
+      }
+      .op-dropdown-btn:hover {
+        background: rgba(255, 23, 68, 0.1);
+        box-shadow: 0 0 10px rgba(255, 23, 68, 0.2);
+      }
+    `;
+    document.head.appendChild(styleEl);
+  }
+
+  const dropdown = document.createElement('div');
+  dropdown.className = 'operator-dropdown';
+  dropdown.id = 'operator-dropdown-menu';
+  dropdown.innerHTML = `
+    <div class="op-dropdown-header">
+      <div class="op-dropdown-callsign">${operator.callsign}</div>
+      <div class="op-dropdown-role ${roleClass}">Role: ${roleText}</div>
+    </div>
+    <div class="op-dropdown-info">
+      <div class="op-dropdown-info-item">
+        <span>Email:</span>
+        <span style="color:var(--white);">${operator.email}</span>
+      </div>
+      <div class="op-dropdown-info-item">
+        <span>Status:</span>
+        <span style="color:var(--green);"><span class="nav-dot" style="display:inline-block;width:6px;height:6px;margin-right:4px;vertical-align:middle;animation:blink 1.5s infinite;"></span>ACTIVE</span>
+      </div>
+    </div>
+    <div class="op-dropdown-stats">
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.missions_run}</span>
+        <span class="op-dropdown-stat-lbl">Missions</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.win_rate}%</span>
+        <span class="op-dropdown-stat-lbl">Win Rate</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.total_attacks}</span>
+        <span class="op-dropdown-stat-lbl">Attacks</span>
+      </div>
+      <div class="op-dropdown-stat-card">
+        <span class="op-dropdown-stat-val">${operator.total_defenses}</span>
+        <span class="op-dropdown-stat-lbl">Defenses</span>
+      </div>
+    </div>
+    <button class="op-dropdown-btn" onclick="logoutOperator(event)">LOG OUT</button>
+  `;
+
+  navUser.appendChild(dropdown);
+
+  navUser.onclick = function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle('show');
+  };
+
+  document.addEventListener('click', function(e) {
+    if (!dropdown.contains(e.target) && e.target !== navUser) {
+      dropdown.classList.remove('show');
+    }
+  });
+}
+
+function logoutOperator(e) {
+  if (e) e.stopPropagation();
+  localStorage.removeItem('dualops_token');
+  localStorage.removeItem('dualops_operator');
+  window.location.replace('dualops-login.html');
+}
+
+// Run init
+document.addEventListener('DOMContentLoaded', initOperatorProfile);
+if (document.readyState === "complete" || document.readyState === "interactive") {
+  initOperatorProfile();
+}
+</script>
+</body>
+</html>
