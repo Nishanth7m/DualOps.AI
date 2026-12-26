@@ -58,6 +58,23 @@ def use_test_login(client_id: Optional[str], provider: str) -> bool:
     )
 
 
+def pick_verified_email(emails: list[dict], preferred: Optional[str] = None) -> Optional[str]:
+    """
+    Choose an email from GitHub's list, using only verified ones.
+
+    Accounts are matched by email, so an unverified address would let someone
+    sign in as its real owner.
+    """
+    verified = [e for e in emails if e.get("verified") is True and e.get("email")]
+    for entry in verified:
+        if entry["email"] == preferred:
+            return preferred
+    for entry in verified:
+        if entry.get("primary"):
+            return entry["email"]
+    return verified[0]["email"] if verified else None
+
+
 # Helper to sanitize and create unique callsign
 async def generate_unique_callsign(base_callsign: str, db: AsyncSession) -> str:
     # Remove non-alphanumeric/underscore
@@ -334,6 +351,9 @@ async def google_callback(
                 raise HTTPException(status_code=400, detail="Failed to fetch user info from Google")
             
             userinfo = userinfo_res.json()
+            # Accounts are matched by email, so accept only a verified one
+            if userinfo.get("email_verified") is not True:
+                raise HTTPException(status_code=400, detail="Your Google email address is not verified")
             email = userinfo.get("email")
             name = userinfo.get("name") or userinfo.get("given_name") or "GOOGLE_USER"
 
@@ -453,26 +473,18 @@ async def github_callback(
             
             profile = profile_res.json()
             name = profile.get("login") or profile.get("name") or "GITHUB_USER"
-            email = profile.get("email")
 
-            # If email is private, fetch public/primary verified email list
-            if not email:
-                email_res = await client.get(
-                    "https://api.github.com/user/emails",
-                    headers={"Authorization": f"Bearer {access_token}"}
-                )
-                if email_res.is_success:
-                    emails = email_res.json()
-                    # Find primary verified email
-                    for em in emails:
-                        if em.get("primary") and em.get("verified"):
-                            email = em.get("email")
-                            break
-                    if not email and emails:
-                        email = emails[0].get("email")
+            # The profile email carries no verified flag, so check the full list
+            email_res = await client.get(
+                "https://api.github.com/user/emails",
+                headers={"Authorization": f"Bearer {access_token}"}
+            )
+            if not email_res.is_success:
+                raise HTTPException(status_code=400, detail="Failed to fetch email addresses from GitHub")
+            email = pick_verified_email(email_res.json(), preferred=profile.get("email"))
 
     if not email:
-        raise HTTPException(status_code=400, detail="No public verified email found on this GitHub account")
+        raise HTTPException(status_code=400, detail="No verified email found on this GitHub account")
 
     # Find or create user
     result = await db.execute(select(User).where(User.email == email))

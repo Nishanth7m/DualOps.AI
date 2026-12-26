@@ -32,6 +32,15 @@ NOT_CONFIGURED = (None, "", "dummy-client-id", "your-google-client-id-here", "YO
 REAL_CLIENT = httpx.AsyncClient
 
 
+# What the fake provider says about the person signing in. Tests change this.
+DEFAULT_ACCOUNT = {
+    "google": {"email": "real_user@example.com", "email_verified": True, "name": "REAL_USER"},
+    "github": {"email": None, "login": "REAL_USER"},
+    "github_emails": [{"email": "real_user@example.com", "primary": True, "verified": True}],
+}
+account = dict(DEFAULT_ACCOUNT)
+
+
 def fake_provider(request: httpx.Request) -> httpx.Response:
     """Accepts only the code "good-code", like a real provider would."""
     if request.method == "POST":
@@ -40,7 +49,11 @@ def fake_provider(request: httpx.Request) -> httpx.Response:
         if request.url.host == "github.com":  # GitHub reports a bad code with status 200
             return httpx.Response(200, json={"error": "bad_verification_code"})
         return httpx.Response(400, json={"error": "invalid_grant"})
-    return httpx.Response(200, json={"email": "real_user@example.com", "name": "REAL_USER", "login": "REAL_USER"})
+    if request.url.path == "/user/emails":
+        if account["github_emails"] is None:
+            return httpx.Response(403, json={"message": "Forbidden"})
+        return httpx.Response(200, json=account["github_emails"])
+    return httpx.Response(200, json=account["github" if request.url.host == "api.github.com" else "google"])
 
 
 class OAuthSecurityTests(unittest.TestCase):
@@ -55,6 +68,7 @@ class OAuthSecurityTests(unittest.TestCase):
 
     def setUp(self):
         self.client.cookies.clear()
+        self.addCleanup(account.update, DEFAULT_ACCOUNT)
         fake = patch.object(
             auth.httpx, "AsyncClient",
             lambda *a, **k: REAL_CLIENT(transport=httpx.MockTransport(fake_provider)),
@@ -113,6 +127,54 @@ class OAuthSecurityTests(unittest.TestCase):
                 self.assertEqual(res.status_code, 307, res.text)
                 self.assertIn("token=", res.headers["location"])
                 self.assertNoLogin(self.callback(provider, "anything-else"), 400)
+
+    def signed_in_email(self, res):
+        """Return the email of the account a successful login opened."""
+        self.assertEqual(res.status_code, 307, res.text)
+        token = httpx.URL(res.headers["location"]).params["token"]
+        me = self.client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+        self.assertEqual(me.status_code, 200, me.text)
+        return me.json()["email"]
+
+    def test_unverified_email_cannot_open_someone_elses_account(self):
+        victim = "victim@example.com"
+        self.client.post("/api/auth/register", json={
+            "callsign": "VICTIM", "email": victim, "password": "Password123!", "team_role": "blue",
+        })
+        self.configure("GITHUB_CLIENT_ID", "real-id-123", False)
+        self.configure("GOOGLE_CLIENT_ID", "real-id-123", False)
+        unverified = {"email": victim, "primary": True, "verified": False}
+
+        for label, emails, profile_email in (
+            ("only email", [unverified], None),
+            ("also on profile", [unverified], victim),
+            ("no emails", [], victim),
+            ("list unavailable", None, victim),
+        ):
+            with self.subTest(github=label):
+                account.update(github_emails=emails, github={"email": profile_email, "login": "ATTACKER"})
+                self.assertNoLogin(self.callback("github", "good-code"), 400)
+
+        with self.subTest(github="attacker also has a verified email"):
+            own = {"email": "attacker@example.com", "primary": False, "verified": True}
+            account.update(github_emails=[unverified, own], github={"email": victim, "login": "ATTACKER"})
+            self.assertEqual(self.signed_in_email(self.callback("github", "good-code")), own["email"])
+
+        for flag in (False, None, "false"):
+            with self.subTest(google_email_verified=flag):
+                account.update(google={"email": victim, "email_verified": flag, "name": "ATTACKER"})
+                self.assertNoLogin(self.callback("google", "good-code"), 400)
+
+    def test_verified_github_email_choice(self):
+        self.configure("GITHUB_CLIENT_ID", "real-id-123", False)
+        emails = [
+            {"email": "second@example.com", "primary": False, "verified": True},
+            {"email": "main@example.com", "primary": True, "verified": True},
+        ]
+        for profile_email, expected in ((None, "main@example.com"), ("second@example.com", "second@example.com")):
+            with self.subTest(profile_email=profile_email):
+                account.update(github_emails=emails, github={"email": profile_email, "login": "REAL_USER"})
+                self.assertEqual(self.signed_in_email(self.callback("github", "good-code")), expected)
 
     def test_test_login_is_off_by_default(self):
         self.assertFalse(type(auth.settings).model_fields["OAUTH_TEST_LOGIN"].default)
