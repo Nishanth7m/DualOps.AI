@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_ID: Optional[str] = None
     GITHUB_CLIENT_SECRET: Optional[str] = None
     FRONTEND_URL: str = "http://localhost:8000"
+    # Local development only: lets anyone sign in to a shared test account
+    # when no real client ID is set. Never enable this on a public server.
+    OAUTH_TEST_LOGIN: bool = False
 
     # ── SCAN ENGINE ──
     # Comma-separated IPv4 addresses or CIDR ranges that /api/scan/recon may scan.

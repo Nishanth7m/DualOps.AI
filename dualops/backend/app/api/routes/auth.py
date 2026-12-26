@@ -34,6 +34,30 @@ from app.schemas.schemas import (
 router = APIRouter()
 
 
+# ── OAUTH SETUP CHECKS ──
+def oauth_configured(client_id: Optional[str]) -> bool:
+    """True when a real client ID is set, not a blank or example value."""
+    value = (client_id or "").lower()
+    return bool(value) and "dummy" not in value and not value.startswith("your")
+
+
+def use_test_login(client_id: Optional[str], provider: str) -> bool:
+    """
+    Decide between the simulated login and the real provider.
+
+    The simulated login signs in without a password, so it needs an explicit
+    opt-in and never works beside real credentials.
+    """
+    if oauth_configured(client_id):
+        return False
+    if settings.OAUTH_TEST_LOGIN:
+        return True
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail=f"{provider} login is not set up on this server",
+    )
+
+
 # Helper to sanitize and create unique callsign
 async def generate_unique_callsign(base_callsign: str, db: AsyncSession) -> str:
     # Remove non-alphanumeric/underscore
@@ -233,8 +257,8 @@ async def google_login():
     # CSRF state parameter
     state = secrets.token_hex(16)
 
-    # Dev simulation mode if credentials are dummy
-    if not settings.GOOGLE_CLIENT_ID or "dummy" in settings.GOOGLE_CLIENT_ID:
+    # Simulated login for local development only
+    if use_test_login(settings.GOOGLE_CLIENT_ID, "Google"):
         # Redirect directly to callback with simulated code/state
         redirect_resp = RedirectResponse(url=f"/api/auth/google/callback?code=sim-google-code&state={state}")
     else:
@@ -275,7 +299,9 @@ async def google_callback(
     email = None
     name = None
 
-    if code == "sim-google-code":
+    if use_test_login(settings.GOOGLE_CLIENT_ID, "Google"):
+        if code != "sim-google-code":
+            raise HTTPException(status_code=400, detail="Invalid test login code")
         # Simulate OAuth response
         email = "oauth_google_test@dualops.ai"
         name = "GOOGLE_DEV_HERO"
@@ -353,7 +379,7 @@ async def github_login():
     """Redirect to GitHub OAuth consent screen."""
     state = secrets.token_hex(16)
 
-    if not settings.GITHUB_CLIENT_ID or "dummy" in settings.GITHUB_CLIENT_ID:
+    if use_test_login(settings.GITHUB_CLIENT_ID, "GitHub"):
         redirect_resp = RedirectResponse(url=f"/api/auth/github/callback?code=sim-github-code&state={state}")
     else:
         redirect_uri = f"{settings.FRONTEND_URL}/api/auth/github/callback"
@@ -390,7 +416,9 @@ async def github_callback(
     email = None
     name = None
 
-    if code == "sim-github-code":
+    if use_test_login(settings.GITHUB_CLIENT_ID, "GitHub"):
+        if code != "sim-github-code":
+            raise HTTPException(status_code=400, detail="Invalid test login code")
         email = "oauth_github_test@dualops.ai"
         name = "GITHUB_OCTOCAT"
     else:

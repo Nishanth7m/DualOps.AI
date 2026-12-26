@@ -1,3 +1,4 @@
+"""Integration tests for a local server started with OAUTH_TEST_LOGIN=True."""
 import httpx
 import asyncio
 

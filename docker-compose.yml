@@ -19,6 +19,7 @@ services:
       - GOOGLE_CLIENT_SECRET=dummy-google-client-secret
       - GITHUB_CLIENT_ID=dummy-github-client-id
       - GITHUB_CLIENT_SECRET=dummy-github-client-secret
+      - OAUTH_TEST_LOGIN=True  # local development only
       - FRONTEND_URL=http://localhost:8000
     volumes:
       - dualops-data:/app/data
