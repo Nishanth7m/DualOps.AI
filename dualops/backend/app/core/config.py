@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_SECRET: Optional[str] = None
     FRONTEND_URL: str = "http://localhost:8000"
 
+    # ── SCAN ENGINE ──
+    # Comma-separated IPv4 addresses or CIDR ranges that /api/scan/recon may scan.
+    # Only add networks you own or have written permission to test.
+    SCAN_ALLOWED_TARGETS: str = "127.0.0.1"
+
     # ── CORS ──
     ALLOWED_ORIGINS: List[str] = [
         "http://localhost:3000",    # React dev server

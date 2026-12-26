@@ -6,6 +6,7 @@ Handles all authentication security logic.
 
 from datetime import datetime, timedelta
 from typing import Optional, Union
+from fastapi import HTTPException, status
 from jose import JWTError, jwt
 import bcrypt
 

@@ -4,12 +4,12 @@ DUALOPS.AI — Main FastAPI Application
 Entry point for the DUALOPS.AI backend server.
 """
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from contextlib import asynccontextmanager
-import os
+from pathlib import Path
+import re
 
 from app.core.config import settings
 from app.db.database import create_tables
@@ -81,6 +81,18 @@ async def health():
     }
 
 
-# Mount the static files from the workspace root
-workspace_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-app.mount("/", StaticFiles(directory=workspace_root, html=True), name="workspace_static")
+# ── WEB PAGES ──
+# Serve only the pages in the workspace root, never the whole folder: it also
+# holds the source code, config files and the SQLite database.
+WORKSPACE_ROOT = Path(__file__).resolve().parents[3]
+PAGE_NAME_RE = re.compile(r"[A-Za-z0-9_-]+\.html")
+PUBLIC_DOWNLOADS = {"dualops-sample-report.pdf"}
+
+
+@app.api_route("/{filename}", methods=["GET", "HEAD"], include_in_schema=False)
+async def web_page(filename: str):
+    if PAGE_NAME_RE.fullmatch(filename) or filename in PUBLIC_DOWNLOADS:
+        path = WORKSPACE_ROOT / filename
+        if path.is_file():
+            return FileResponse(path)
+    raise HTTPException(status_code=404, detail="Not Found")
